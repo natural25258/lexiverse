@@ -58,6 +58,12 @@
             <version>0.12.5</version>
             <scope>runtime</scope>
         </dependency>
+        <!-- Excel 导入解析 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.5</version>
+        </dependency>
         <!-- BCrypt 密码哈希（仅 crypto，不引全量 security） -->
         <dependency>
             <groupId>org.springframework.security</groupId>
