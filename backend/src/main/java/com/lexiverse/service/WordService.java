@@ -3,6 +3,7 @@ package com.lexiverse.service;
 import com.lexiverse.common.BizException;
 import com.lexiverse.common.ErrorCode;
 import com.lexiverse.entity.Word;
+import com.lexiverse.mapper.ArticleWordMapper;
 import com.lexiverse.mapper.WordMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import java.util.regex.Pattern;
 public class WordService {
 
     private final WordMapper wordMapper;
+    private final ArticleWordMapper articleWordMapper;
 
     private static final Pattern WORD_PATTERN = Pattern.compile("^[a-zA-Z][a-zA-Z'-]*$");
     /** 结构化错误明细上限（契约 R-4） */
@@ -90,24 +92,35 @@ public class WordService {
     }
 
     /** 阅读页/复盘页收词（source=reading）——与手动添加共用幂等逻辑 */
-    public Map<String, Object> collectFromReading(Long userId, String rawText, String definition) {
+    public Map<String, Object> collectFromReading(Long userId, String rawText, String definition,
+                                                   Long articleId) {
         String text = normalize(rawText);
         String def = sanitizeDefinition(definition);
+        Long wordId;
+        boolean duplicated;
         Word existing = wordMapper.selectIncludeDeleted(userId, text);
         if (existing != null && existing.getDeleted() == 0) {
-            return Map.of("id", existing.getId(), "duplicated", true);
-        }
-        if (existing != null) {
+            wordId = existing.getId();
+            duplicated = true;
+        } else if (existing != null) {
             wordMapper.revive(existing.getId(), userId, def != null ? def : existing.getDefinition());
-            return Map.of("id", existing.getId(), "duplicated", false);
+            wordId = existing.getId();
+            duplicated = false;
+        } else {
+            Word word = new Word();
+            word.setUserId(userId);
+            word.setText(text);
+            word.setDefinition(def);
+            word.setSource("reading");
+            wordMapper.insert(word);
+            wordId = word.getId();
+            duplicated = false;
         }
-        Word word = new Word();
-        word.setUserId(userId);
-        word.setText(text);
-        word.setDefinition(def);
-        word.setSource("reading");
-        wordMapper.insert(word);
-        return Map.of("id", word.getId(), "duplicated", false);
+        // DD-二 2.2：若该词是本文目标词，article_word.word_id 回填（探索词收录后进入学习流）
+        if (articleId != null) {
+            articleWordMapper.backfillWordId(articleId, text, wordId);
+        }
+        return Map.of("id", wordId, "duplicated", duplicated);
     }
 
     public Map<String, Object> listWords(Long userId, Integer status, String keyword,

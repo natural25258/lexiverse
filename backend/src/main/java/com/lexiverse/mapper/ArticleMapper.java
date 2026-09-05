@@ -24,6 +24,12 @@ public interface ArticleMapper {
     @Select("SELECT COUNT(*) FROM article WHERE user_id = #{userId} AND deleted = 0")
     int countByUser(@Param("userId") Long userId);
 
+    @Select("SELECT id, user_id, title, word_count, difficulty, question_count, source, status, " +
+            "deleted, created_at FROM article WHERE user_id = #{userId} AND deleted = 0 " +
+            "ORDER BY created_at DESC LIMIT #{offset}, #{limit}")
+    List<Article> selectPage(@Param("userId") Long userId,
+                             @Param("offset") int offset, @Param("limit") int limit);
+
     @Update("UPDATE article SET deleted = 1 WHERE id = #{id} AND user_id = #{userId} AND deleted = 0")
     int softDelete(@Param("id") Long id, @Param("userId") Long userId);
 }

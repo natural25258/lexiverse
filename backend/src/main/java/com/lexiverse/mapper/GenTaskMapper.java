@@ -51,6 +51,9 @@ public interface GenTaskMapper {
     List<GenTask> selectPage(@Param("userId") Long userId,
                              @Param("offset") int offset, @Param("limit") int limit);
 
+    @Select("SELECT COUNT(*) FROM gen_task WHERE user_id = #{userId}")
+    int countByUser(@Param("userId") Long userId);
+
     /** 近 N 天探索任务配置（DD-三 E3：排除近期已抽词） */
     @Select("SELECT explore_config FROM gen_task WHERE user_id = #{userId} " +
             "AND gen_type = 'EXPLORE' AND created_at > #{since}")

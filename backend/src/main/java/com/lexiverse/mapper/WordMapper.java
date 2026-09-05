@@ -53,6 +53,10 @@ public interface WordMapper {
     @Select("SELECT COUNT(*) FROM word WHERE user_id = #{userId} AND deleted = 0 AND status = 3")
     int countMasteredByUser(@Param("userId") Long userId);
 
+    @Select("SELECT COUNT(*) FROM word WHERE user_id = #{userId} AND deleted = 0 " +
+            "AND next_review_date IS NOT NULL AND next_review_date <= #{today}")
+    int countDueForReview(@Param("userId") Long userId, @Param("today") LocalDate today);
+
     @Select("<script>" +
             "SELECT * FROM word WHERE user_id = #{userId} AND id IN " +
             "<foreach item='id' collection='ids' open='(' separator=',' close=')'>#{id}</foreach>" +

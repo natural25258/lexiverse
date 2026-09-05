@@ -46,11 +46,13 @@ public class WordController {
         return ApiResponse.ok(wordService.importText(AuthContext.currentUserId(), body.get("text")));
     }
 
-    /** 阅读页/复盘页收词 */
+    /** 阅读页/复盘页收词；articleId 可选，传入时回填 article_word.word_id（DD-二 2.2） */
     @PostMapping("/words/collect")
-    public ApiResponse<Map<String, Object>> collect(@RequestBody Map<String, String> body) {
+    public ApiResponse<Map<String, Object>> collect(@RequestBody Map<String, Object> body) {
+        Long articleId = body.get("articleId") == null ? null
+                : Long.valueOf(String.valueOf(body.get("articleId")));
         return ApiResponse.ok(wordService.collectFromReading(AuthContext.currentUserId(),
-                body.get("text"), body.get("definition")));
+                (String) body.get("text"), (String) body.get("definition"), articleId));
     }
 
     @PostMapping("/words/import-file")

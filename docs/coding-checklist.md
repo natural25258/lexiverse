@@ -8,7 +8,7 @@
 - [x] B1 LLM 三层超时与降级：全局总超时 120s，超时任务标 FAILED 不挂起；JSON 解析失败自动重试 1 次（同参数），仍失败返回兜底文案，绝不抛 500 到前端（第三批实测：401×3 重试→FAILED+errorMsg+退款）
 - [x] B2 事务一致性：文章+关联词+题目+markSuccess 包裹 TransactionTemplate（第三批）；同步路径扣额后异常退款也已修复
 - [ ] B3 额度乐观锁防超卖：`UPDATE user SET daily_quota_used = daily_quota_used + 1 WHERE id=? AND quota_date=今日 AND daily_quota_used < 20`，影响行数=0 返回 40301
-- [ ] B4 SM-2 交卷即落库：交卷时同步更新 word 表 SM-2 字段（复盘页只展示，不算调度）
+- [x] B4 SM-2 交卷即落库：反馈/批量复习时同步事务更新 word + review_log（第四批实测：quality=1 重置 easiness 2.5→1.96、interval=1、明日复习）
 - [x] B5 轮询幂等：status 接口返回稳定快照（status/articleId/errorMsg），无中间态撕裂（第三批实测）
 - [x] B6 异步线程禁用 AuthContext：RequestContextHolder 是 ThreadLocal，@Async 方法必须显式传 userId 参数（第三批 runAsync 全链路遵守，实测通过）
 - [ ] B7 健康检查端点：部署阶段补 /actuator/health（第一批检查发现，第六阶段处理）
