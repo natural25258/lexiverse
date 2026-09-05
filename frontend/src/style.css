@@ -1,0 +1,84 @@
+/* 应用层补充：布局与通用间距（玻璃样式全在 glass.css，此处不重复） */
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+  flex: 1;
+}
+
+/* 顶栏 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(11, 14, 26, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.topbar-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar .logo {
+  font-weight: 700;
+  font-size: 18px;
+  background: linear-gradient(135deg, #22D3EE, #3B82F6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  cursor: pointer;
+}
+.topbar .spacer { flex: 1; }
+
+/* 标题排版 */
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  margin: 8px 0 18px;
+}
+.sub-text { color: var(--text-secondary); font-size: 14px; }
+
+/* 布局工具 */
+.flex { display: flex; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.mb-16 { margin-bottom: 16px; }
+
+/* 移动端断点（DD-四 6：<992px 单栏） */
+@media (max-width: 992px) {
+  .page { padding: 12px 12px 40px; }
+}
+
+/* Element Plus 输入控件暗色微调 */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  background: rgba(255, 255, 255, 0.05) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset !important;
+}
+.el-input__inner { color: var(--text-primary); }
+.el-dialog {
+  border-radius: 24px;
+  background: rgba(22, 27, 51, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.el-message-box { border-radius: 16px; }

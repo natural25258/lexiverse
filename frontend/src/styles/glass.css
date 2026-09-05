@@ -1,0 +1,230 @@
+/* ============================================================
+ * 词境 LexiVerse — 玻璃态全局样式（Glassmorphism Dark）
+ * 规范来源：docs/frontend-design-spec.md（数值锁定，禁止私改）
+ * ============================================================ */
+
+:root {
+  /* 防糊三要素（锁定） */
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-blur: blur(16px);
+
+  /* 文字 */
+  --text-primary: #F1F5F9;      /* Slate-50 正文主色 */
+  --text-secondary: #94A3B8;    /* Slate-400 次级 */
+  --text-article: #E2E8F0;      /* Slate-200 阅读正文 */
+
+  /* 主题色：青→蓝渐变 */
+  --accent-from: #22D3EE;
+  --accent-to: #3B82F6;
+  --accent-grad: linear-gradient(135deg, #22D3EE, #3B82F6);
+
+  /* 状态色 */
+  --amber-warn: #F59E0B;        /* 实战锁定提示 */
+  --red-wrong: #F87171;         /* 复盘错题标记 */
+  --green-ok: #34D399;
+
+  --radius-card: 16px;
+  --radius-dialog: 24px;
+
+  /* Element Plus 暗色变量覆盖（弹窗/下拉/分页无白色残留） */
+  --el-bg-color: rgba(22, 27, 51, 0.92);
+  --el-bg-color-overlay: rgba(22, 27, 51, 0.96);
+  --el-text-color-primary: #F1F5F9;
+  --el-text-color-regular: #CBD5E1;
+  --el-text-color-secondary: #94A3B8;
+  --el-border-color: rgba(255, 255, 255, 0.12);
+  --el-border-color-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-fill-color-blank: transparent;
+  --el-fill-color-light: rgba(255, 255, 255, 0.06);
+  --el-fill-color: rgba(255, 255, 255, 0.08);
+  --el-color-primary: #22D3EE;
+  --el-mask-color: rgba(11, 14, 26, 0.7);
+  --el-disabled-bg-color: rgba(255, 255, 255, 0.04);
+  --el-disabled-text-color: rgba(148, 163, 184, 0.5);
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-family: Inter, "SF Pro", -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  background: linear-gradient(180deg, #0B0E1A 0%, #161B33 100%);
+  background-attachment: fixed;
+}
+
+/* ---------- 极光背景（fixed 不参与文档流） ---------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 60vw;
+  height: 60vw;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.13;
+}
+.aurora::before {
+  background: radial-gradient(circle, #22D3EE 0%, transparent 70%);
+  top: -20vw;
+  left: -10vw;
+  animation: aurora-drift-a 26s ease-in-out infinite alternate;
+}
+.aurora::after {
+  background: radial-gradient(circle, #A78BFA 0%, transparent 70%);
+  bottom: -25vw;
+  right: -15vw;
+  animation: aurora-drift-b 32s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift-a {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(8vw, 6vh); }
+}
+@keyframes aurora-drift-b {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(-7vw, -8vh); }
+}
+
+/* ---------- GlassCard：全站唯一玻璃样式（禁止页面私造） ---------- */
+.glass-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.glass-card--hover {
+  transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.glass-card--hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* 内部滚动区（父容器 overflow hidden 防滚动条破坏玻璃） */
+.glass-card { overflow: hidden; }
+.scroll-area {
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.scroll-area::-webkit-scrollbar { width: 4px; }
+.scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+/* ---------- 按压反馈（所有可点元素必备） ---------- */
+button:not(:disabled),
+.el-button:not(.is-disabled),
+.clickable {
+  transition: transform 0.1s ease;
+}
+button:not(:disabled):active,
+.el-button:not(.is-disabled):active,
+.clickable:active {
+  transform: scale(0.96);
+}
+
+/* ---------- CTA 主按钮 ---------- */
+.btn-cta {
+  background: var(--accent-grad);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 10px 22px;
+  cursor: pointer;
+}
+.btn-cta:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- 生成等待：流动渐变边框（AI 思考感，禁用转圈圈） ---------- */
+.gen-pulse {
+  position: relative;
+}
+.gen-pulse::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--pulse-angle, 0deg),
+    #22D3EE, #3B82F6, transparent 30%, transparent 70%, #22D3EE);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: pulse-rotate 2.4s linear infinite;
+}
+@property --pulse-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes pulse-rotate {
+  to { --pulse-angle: 360deg; }
+}
+
+/* ---------- 文字选中态 ---------- */
+::selection {
+  background: rgba(34, 211, 238, 0.35);
+  color: #fff;
+}
+
+/* ---------- 阅读页目标词高亮 ---------- */
+.target-word {
+  color: #67E8F9;
+  background: rgba(34, 211, 238, 0.12);
+  border-radius: 6px;
+  padding: 0 3px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(103, 232, 249, 0.6);
+  text-underline-offset: 3px;
+}
+
+/* ---------- 无障碍：reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .aurora::before,
+  .aurora::after,
+  .gen-pulse::before {
+    animation: none !important;
+  }
+  .glass-card--hover:hover {
+    transform: none;
+  }
+  button, .el-button, .clickable {
+    transition: none !important;
+  }
+}
+
+/* ---------- 降级：不支持 backdrop-filter ---------- */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* ---------- 长列表行不用玻璃（性能预算：同屏 blur ≤ 5） ---------- */
+.row-flat {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
