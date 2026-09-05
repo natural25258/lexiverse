@@ -1,0 +1,35 @@
+server:
+  port: 9000
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/lexiverse?useUnicode=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  # 全部使用注解 Mapper，无 XML（检查项5修正）
+  configuration:
+    map-underscore-to-camel-case: true
+
+lexiverse:
+  jwt:
+    secret: ${LEXIVERSE_JWT_SECRET:lexiverse-dev-secret-please-change-in-production-2026}
+    expire-hours: 24
+  quota:
+    daily: 20
+  llm:
+    base-url: https://api.deepseek.com
+    model: deepseek-chat
+    api-key: ${DEEPSEEK_API_KEY:}
+    timeout-seconds: 120
+  generate:
+    max-retry: 2
+    min-hit-ratio: 0.8
+    article-length: 350
+    default-difficulty: CET6

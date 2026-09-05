@@ -1,0 +1,25 @@
+# Maven
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# 运行日志与本地产物
+backend/run.log
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 环境变量与密钥（永不提交）
+.env
+*.env
+application-local.yml
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 前端（第五批建立后生效）
+frontend/node_modules/
+frontend/dist/
