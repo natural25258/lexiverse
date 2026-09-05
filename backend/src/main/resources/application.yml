@@ -22,7 +22,8 @@ lexiverse:
     secret: ${LEXIVERSE_JWT_SECRET:lexiverse-dev-secret-please-change-in-production-2026}
     expire-hours: 24
   quota:
-    daily: 20
+    # 本地自用：放开额度（原多用户上限20，改999基本等于不限）
+    daily: 999
   llm:
     base-url: https://api.deepseek.com
     model: deepseek-chat
