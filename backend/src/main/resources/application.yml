@@ -33,3 +33,6 @@ lexiverse:
     min-hit-ratio: 0.8
     article-length: 350
     default-difficulty: CET6
+    explore-count-default: 18
+    quiz-count: 5
+    target-quiz-count: 3

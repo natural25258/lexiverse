@@ -5,12 +5,12 @@
 
 ## 一、后端
 
-- [ ] B1 LLM 三层超时与降级：全局总超时 120s，超时任务标 FAILED 不挂起；JSON 解析失败自动重试 1 次（同参数），仍失败返回兜底文案，绝不抛 500 到前端
-- [ ] B2 事务一致性：文章+关联词+额度扣减包裹 `@Transactional`，防止"额度扣了文章没存"
+- [x] B1 LLM 三层超时与降级：全局总超时 120s，超时任务标 FAILED 不挂起；JSON 解析失败自动重试 1 次（同参数），仍失败返回兜底文案，绝不抛 500 到前端（第三批实测：401×3 重试→FAILED+errorMsg+退款）
+- [x] B2 事务一致性：文章+关联词+题目+markSuccess 包裹 TransactionTemplate（第三批）；同步路径扣额后异常退款也已修复
 - [ ] B3 额度乐观锁防超卖：`UPDATE user SET daily_quota_used = daily_quota_used + 1 WHERE id=? AND quota_date=今日 AND daily_quota_used < 20`，影响行数=0 返回 40301
 - [ ] B4 SM-2 交卷即落库：交卷时同步更新 word 表 SM-2 字段（复盘页只展示，不算调度）
-- [ ] B5 轮询幂等：status 接口返回稳定快照（status/articleId/errorMsg），无中间态撕裂
-- [ ] B6 异步线程禁用 AuthContext：RequestContextHolder 是 ThreadLocal，@Async 方法必须显式传 userId 参数（第一批检查发现，第三批 Generate 必须遵守）
+- [x] B5 轮询幂等：status 接口返回稳定快照（status/articleId/errorMsg），无中间态撕裂（第三批实测）
+- [x] B6 异步线程禁用 AuthContext：RequestContextHolder 是 ThreadLocal，@Async 方法必须显式传 userId 参数（第三批 runAsync 全链路遵守，实测通过）
 - [ ] B7 健康检查端点：部署阶段补 /actuator/health（第一批检查发现，第六阶段处理）
 
 ## 二、前端
@@ -38,10 +38,10 @@
 
 | 场景 | 期望行为 |
 |------|----------|
-| LLM 超时/返回非法 JSON | 重试 1 次 → 仍失败任务 FAILED + 前端可重试，无 500 |
-| 额度用尽（20/20） | 发起返回 40301，前端按钮置灰 |
-| 并发双击发起生成 | 乐观锁保证只成功一次，另一次 40301 或 40302 |
-| 生词本为空 + 探索模式 | 正常生成（冷启动路径） |
+| LLM 超时/返回非法 JSON | ✅ 重试 1 次 → 仍失败任务 FAILED + 前端可重试，无 500（401 实测） |
+| 额度用尽（20/20） | 40301 分支与 B3 乐观锁同路径（第一批已验），待联调复测 |
+| 并发双击发起生成 | ✅ 乐观锁保证只成功一次，另一次 40302（实测） |
+| 生词本为空 + 探索模式 | ✅ 探索不依赖生词本，CET6 实测 SUCCESS（hitRatio 0.833） |
 | token 过期操作任意接口 | 40101 + redirect 跳登录 + toast |
 | 导入文件全为格式错误 | 结构化错误行返回，无半截数据入库 |
 | 自定义词库 < 5 词 | 明确报错引导，不静默失败 |

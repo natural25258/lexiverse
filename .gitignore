@@ -23,3 +23,4 @@ Thumbs.db
 # 前端（第五批建立后生效）
 frontend/node_modules/
 frontend/dist/
+backend/scripts/syllabus_seed.sql

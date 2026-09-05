@@ -54,9 +54,14 @@ public class LlmService {
     }
 
     public LlmResult chat(String systemPrompt, String userPrompt) throws Exception {
+        return chat(systemPrompt, userPrompt, 0.8);
+    }
+
+    /** temperature 可调：生成首跑 0.8，重试降到 0.5（DD-三 5.3） */
+    public LlmResult chat(String systemPrompt, String userPrompt, double temperature) throws Exception {
         String body = objectMapper.writeValueAsString(new java.util.LinkedHashMap<>() {{
             put("model", model);
-            put("temperature", 0.8);
+            put("temperature", temperature);
             put("messages", List.of(
                     java.util.Map.of("role", "system", "content", systemPrompt),
                     java.util.Map.of("role", "user", "content", userPrompt)
