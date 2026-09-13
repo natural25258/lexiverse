@@ -16,7 +16,7 @@
           <button class="btn-cta" @click="confirmSubmit">交卷</button>
         </template>
         <template v-else-if="!reviewMode">
-          <button class="btn-cta" @click="store.mode = 'EXAM_READY'">开始实战</button>
+          <button class="btn-cta" @click="examChoiceVisible = true">开始实战</button>
         </template>
         <template v-else>
           <button class="btn-cta" @click="backToPractice">切回训练模式</button>
@@ -134,6 +134,28 @@
         <button class="btn-cta" @click="startExam">开始</button>
       </template>
     </el-dialog>
+
+    <!-- 实战方式二选一（2026-09-13 体验修订：排除练习效应） -->
+    <el-dialog v-model="examChoiceVisible" title="选择实战方式" width="480px"
+      :close-on-click-modal="!regenerating" :show-close="!regenerating">
+      <div class="choice-list">
+        <div class="choice-card clickable" @click="chooseSameArticle">
+          <div class="choice-title">本篇实战</div>
+          <div class="sub-text">刚读过的这篇直接计时作答，不消耗额度</div>
+        </div>
+        <div class="choice-card clickable" :class="{ disabled: regenerating }" @click="chooseNewArticle">
+          <div class="choice-title">换新文章实战 <span class="quota-tip">消耗 1 次额度</span></div>
+          <div class="sub-text">同一批目标词生成全新文章与题目，排除记忆干扰，检验真实掌握度</div>
+        </div>
+      </div>
+      <div v-if="regenerating" class="regen-status">
+        <span class="regen-pulse"></span>
+        <div>
+          <div>新文章生成中…（约 30~60 秒）</div>
+          <div class="sub-text">完成后自动进入新文章实战，可先关闭本窗口</div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -143,7 +165,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GlassCard from '../components/GlassCard.vue'
 import QuestionItem from '../components/QuestionItem.vue'
-import { articleApi, quizApi, wordApi, reviewApi } from '../api'
+import { articleApi, genApi, quizApi, wordApi, reviewApi } from '../api'
 import { errMsg } from '../api/http'
 import { useArticleStore } from '../stores/article'
 
@@ -163,6 +185,9 @@ const dict = ref<any>(null)
 const dictLoading = ref(false)
 const examMinutes = ref(5)
 const batchReviewing = ref(false)
+const examChoiceVisible = ref(false)
+const regenerating = ref(false)
+let regenTimer: ReturnType<typeof setInterval> | null = null
 
 let dictTimer: ReturnType<typeof setTimeout> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
@@ -224,11 +249,11 @@ const examReadyVisible = computed({
   set: (v) => { if (!v && store.mode === 'EXAM_READY') store.mode = 'PRACTICE' },
 })
 
-onMounted(async () => {
+async function loadArticle(id: number) {
   store.reset()
-  const id = Number(route.params.id)
   try {
-    const data: any = await articleApi.detail(id)
+    // mode=PRACTICE：后端返回答案（训练即时判分 P3 + 复盘恢复共用）
+    const data: any = await articleApi.detail(id, 'PRACTICE')
     article.value = data.article
     words.value = data.words
     questions.value = data.questions
@@ -250,15 +275,91 @@ onMounted(async () => {
     }
     // 时长预估：ceil(词数/110) + 2 分钟缓冲
     examMinutes.value = Math.min(60, Math.max(5, Math.ceil((data.article.wordCount || 300) / 110) + 2))
+    // 换新文章实战跳转：直接进入时长设定
+    if (route.query.exam === '1' && !lastAttempt.value) {
+      store.mode = 'EXAM_READY'
+      router.replace({ query: {} })
+    }
   } catch (e) {
     ElMessage.error(errMsg(e))
     router.back()
   }
+}
+
+onMounted(() => loadArticle(Number(route.params.id)))
+
+/** 同路由文章互跳（换新文章实战）：组件复用不重新挂载，watch 参数重新加载 */
+watch(() => route.params.id, (nid) => {
+  if (!nid || !route.path.startsWith('/article/')) return
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null }
+  dict.value = null
+  practiceOpen.value = false
+  showPassage.value = false
+  loadArticle(Number(nid))
 })
 
 onUnmounted(() => {
   if (tickTimer) clearInterval(tickTimer)
+  stopRegenPolling()
+  // 离开阅读页清理实战状态（顶栏全局词典锁定依赖该状态）
+  if (store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT') store.reset()
 })
+
+/* ---------- 实战方式二选一（2026-09-13 修订：练习效应） ---------- */
+function chooseSameArticle() {
+  examChoiceVisible.value = false
+  store.mode = 'EXAM_READY'
+}
+
+async function chooseNewArticle() {
+  if (regenerating.value) return
+  regenerating.value = true
+  try {
+    // 1. 目标词全部入库（生成 API 只认生词本 wordId；已在库的直接复用）
+    const ids: number[] = []
+    for (const w of words.value) {
+      if (w.wordId) { ids.push(w.wordId); continue }
+      const r: any = await wordApi.collect({ text: w.text, articleId: article.value.id })
+      ids.push(r.id)
+      w.wordId = r.id
+    }
+    if (ids.length < 3) throw new Error('目标词不足 3 个，无法生成')
+    // 2. 发起生成（同批目标词，上限 20）
+    const resp: any = await genApi.start({ wordIds: ids.slice(0, 20) })
+    // 3. 本地轮询：成功后跳新文章并直接进入实战
+    pollRegen(resp.taskId)
+  } catch (e) {
+    regenerating.value = false
+    ElMessage.error(errMsg(e))
+  }
+}
+
+function pollRegen(taskId: number) {
+  stopRegenPolling()
+  regenTimer = setInterval(async () => {
+    try {
+      const s: any = await genApi.status(taskId)
+      if (s.status === 'SUCCESS') {
+        stopRegenPolling()
+        regenerating.value = false
+        examChoiceVisible.value = false
+        router.push(`/article/${s.articleId}?exam=1`)
+      } else if (s.status === 'FAILED') {
+        stopRegenPolling()
+        regenerating.value = false
+        ElMessage.error(s.errorMsg || '生成失败，额度已退回')
+      }
+    } catch {
+      stopRegenPolling()
+      regenerating.value = false
+      ElMessage.error('任务状态查询失败，请到生成中心查看')
+    }
+  }, 2000)
+}
+
+function stopRegenPolling() {
+  if (regenTimer) { clearInterval(regenTimer); regenTimer = null }
+}
 
 watch(() => store.mode, (m) => {
   if (m === 'EXAM_RUNNING') {
@@ -273,13 +374,59 @@ watch(() => store.mode, (m) => {
 function onWordClick(ev: MouseEvent) {
   if (store.mode !== 'PRACTICE' && !reviewMode.value) return
   const el = ev.target as HTMLElement
-  if (el.tagName !== 'SPAN') return
-  const text = (el.textContent || '').trim()
-  const word = text.replace(/[^A-Za-z'-]/g, '')
-  if (!word || word.length < 2) return
+  let word = ''
+  if (el.classList?.contains('target-word')) {
+    // 目标词高亮 span：本身就是单词，直接取文本
+    word = (el.textContent || '').trim().replace(/[^A-Za-z'-]/g, '')
+  } else {
+    // 普通文本段：按点击位置取词（划词软件标准做法）
+    word = wordAtPoint(ev.clientX, ev.clientY)
+  }
+  // 首尾连接符修剪 + 长度上限（超长串不发请求）
+  word = word.replace(/^['-]+|['-]+$/g, '')
+  if (!word || word.length < 2 || word.length > 30) return
   if (dictTimer) clearTimeout(dictTimer)
   // F3：300ms 防抖
   dictTimer = setTimeout(() => lookup(word.toLowerCase()), 300)
+}
+
+/** 按坐标取词：caretRangeFromPoint 拿到文本节点内偏移，向两侧扩展到单词边界 */
+function wordAtPoint(x: number, y: number): string {
+  const doc = document as any
+  let node: Node | null = null
+  let offset = 0
+  if (typeof doc.caretRangeFromPoint === 'function') {
+    const r = doc.caretRangeFromPoint(x, y)
+    if (r) { node = r.startContainer; offset = r.startOffset }
+  } else if (typeof doc.caretPositionFromPoint === 'function') {
+    const p = doc.caretPositionFromPoint(x, y)
+    if (p) { node = p.offsetNode; offset = p.offset }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE) return ''
+  const text = node.textContent || ''
+  const isW = (c: string) => /[A-Za-z'-]/.test(c)
+  let start = offset
+  let end = offset
+  if ((offset > 0 && isW(text[offset - 1])) || isW(text[offset])) {
+    // 光标落在词内：向两侧扩展到边界
+    while (start > 0 && isW(text[start - 1])) start--
+    while (end < text.length && isW(text[end])) end++
+  } else {
+    // 落在空白/标点上：先向右找最近词，找不到再向左
+    let i = offset
+    while (i < text.length && !isW(text[i])) i++
+    const s2 = i
+    while (i < text.length && isW(text[i])) i++
+    if (s2 < i) { start = s2; end = i } else {
+      let j = offset
+      while (j > 0 && !isW(text[j - 1])) j--
+      const e2 = j
+      while (j > 0 && isW(text[j - 1])) j--
+      if (j >= e2) return ''
+      start = j; end = e2
+    }
+  }
+  return text.slice(start, end).replace(/^['-]+|['-]+$/g, '')
 }
 
 let lastLookupKey = ''
@@ -312,7 +459,12 @@ async function collect() {
 }
 
 /* ---------- 实战 ---------- */
-function startExam() {
+async function startExam() {
+  // 加固：拉无答案版题目覆盖内存，实战期间网络层与内存均无答案
+  try {
+    const data: any = await articleApi.detail(article.value.id, 'EXAM')
+    questions.value = data.questions
+  } catch { /* 拉取失败不阻塞实战 */ }
   store.startExam(examMinutes.value)
 }
 
@@ -347,13 +499,24 @@ async function submit() {
     store.lastResult = r
     reviewDurationSec.value = store.examTotal - store.examRemain
     store.mode = 'REVIEW'
+    // 交卷后重新拉题：此刻后端返回答案/定位句/解析，复盘完整展示
+    articleApi.detail(article.value.id, 'PRACTICE')
+      .then((d: any) => { questions.value = d.questions })
+      .catch(() => {})
   } catch (e) {
     ElMessage.error(errMsg(e))
     store.mode = 'EXAM_RUNNING'  // 判分失败回到作答，草稿还在
   }
 }
 
-function backToPractice() {
+async function backToPractice() {
+  // 实战期间题目被无答案版覆盖，切回训练需恢复答案（即时判分）
+  if (!questions.value[0]?.answer) {
+    try {
+      const d: any = await articleApi.detail(article.value.id, 'PRACTICE')
+      questions.value = d.questions
+    } catch { /* 忽略：保持现状 */ }
+  }
   store.mode = 'PRACTICE'
   showPassage.value = true
 }
@@ -444,6 +607,32 @@ async function batchReview() {
 .score-card { text-align: center; padding: 8px 0 16px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
 .score { color: var(--green-ok); font-size: 36px; font-weight: 700; }
 .wrong-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.choice-list { display: flex; flex-direction: column; gap: 12px; }
+.choice-card {
+  padding: 16px 18px; border-radius: 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.choice-card:hover { border-color: rgba(34,211,238,0.4); transform: scale(0.99); }
+.choice-card.disabled { pointer-events: none; opacity: 0.6; }
+.choice-title { color: var(--text-primary); font-weight: 600; font-size: 15px; }
+.quota-tip { font-size: 12px; color: #FCD34D; font-weight: 400; margin-left: 6px; }
+.regen-status {
+  margin-top: 14px; padding: 14px; border-radius: 12px;
+  display: flex; gap: 12px; align-items: center;
+  background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.25);
+  color: var(--text-primary); font-size: 14px;
+}
+.regen-pulse {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #22D3EE, #3B82F6);
+  animation: regen-breathe 1.4s ease-in-out infinite;
+}
+@keyframes regen-breathe {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) { .regen-pulse { animation: none; } }
 @media (max-width: 992px) {
   .layout { grid-template-columns: 1fr; }
   .dict-card { position: static; order: -1; }  /* 移动端小窗置顶（简化处理底部抽屉） */

@@ -21,9 +21,10 @@ import java.util.*;
 /**
  * 阅读页数据（DD-一 2.7 + DD-二）。
  *
- * 答案保密规则（DD-一 3）：
- *   questions 的 answer/explanation/evidence 仅当 mode=PRACTICE（训练即时判分）
- *   或该用户该文章已有交卷记录（REVIEW 恢复）时返回；实战进行中不泄露。
+ * 答案保密规则（DD-一 3，2026-09-13 修订）：
+ *   questions 的 answer/explanation/evidence 仅当 mode=PRACTICE 时返回；
+ *   mode=EXAM 一律脱敏（即使已有交卷记录，保证重考不泄露）。
+ *   复盘恢复路径前端同样以 PRACTICE 拉取；lastAttempt 仅用于判定直接进复盘。
  */
 @Slf4j
 @Service
@@ -81,7 +82,7 @@ public class ArticleService {
         }
         boolean practice = "PRACTICE".equalsIgnoreCase(mode);
         QuizAttempt last = quizAttemptMapper.selectLast(userId, articleId);
-        boolean revealAnswers = practice || last != null;
+        boolean revealAnswers = practice;
 
         // 目标词 + 收录态（word_id 已回填 = 已在生词本）
         List<ArticleWord> aws = articleWordMapper.selectByArticleId(articleId);
