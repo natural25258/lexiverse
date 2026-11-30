@@ -51,7 +51,9 @@
             <path d="M2 7 C 46 2, 92 8, 132 4 S 198 3, 218 6" />
           </svg>
           <p class="meta sub-text">
-            {{ article.wordCount }} 词 · {{ article.difficulty }} ·
+            <span class="meta-num">{{ shownWords }}</span> 词 ·
+            <span class="meta-num">{{ shownQuestions }}</span> 题 ·
+            {{ article.difficulty }} ·
             {{ article.source === 'EXPLORE' ? '探索' : '选词生成' }}
           </p>
 
@@ -70,13 +72,7 @@
           </div>
         </div>
 
-        <!-- 复盘模式：原文默认折叠（R3），点定位句展开 -->
-        <div v-if="reviewMode && !showPassage" class="fold clickable" @click="showPassage = true">
-          展开原文 ▾
-        </div>
-
-        <div v-show="!reviewMode || showPassage" ref="passageRef" class="passage"
-          @click="onPassageClick">
+        <div class="passage" ref="passageRef" @click="onPassageClick">
           <div v-for="(p, i) in paragraphs" :key="i" class="para" :data-pi="i">
             <p class="para-en">
               <span v-for="(seg, j) in p" :key="j" :class="{ 'seg-target': seg.target }">
@@ -217,6 +213,23 @@ const words = ref<any[]>([])
 const questions = ref<any[]>([])
 const lastAttempt = ref<any>(null)
 const passageRef = ref<HTMLElement>()
+
+/* 统计数字滚动 */
+const shownWords = ref(0)
+const shownQuestions = ref(0)
+
+function animateCount(target: number, out: { value: number }) {
+  const from = out.value
+  const t0 = performance.now()
+  const dur = 700
+  const tick = (t: number) => {
+    const k = Math.min(1, (t - t0) / dur)
+    const eased = 1 - Math.pow(1 - k, 3)
+    out.value = Math.round(from + (target - from) * eased)
+    if (k < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
 
 const practiceOpen = ref(false)
 const showPassage = ref(false)
@@ -389,30 +402,28 @@ function updateActiveByScroll() {
   activePara.value = idx
 }
 
-/* ---------- 段落进场动效 ---------- */
+/* ---------- 段落进场动效：每次进入视口都重放 ---------- */
 let paraIO: IntersectionObserver | null = null
 
 function observeParas() {
-  const passage = document.querySelector('.passage') as HTMLElement | null
-  if (!passage) return
-  passage.classList.add('reveal')
+  const card = document.querySelector('.article-card') as HTMLElement | null
+  const passage = card?.querySelector('.passage') as HTMLElement | null
+  if (!card || !passage) return
 
+  passage.classList.add('reveal')
   if (paraIO) paraIO.disconnect()
+
   paraIO = new IntersectionObserver(
     (entries) => {
       entries.forEach((e) => {
-        if (e.isIntersecting) {
-          e.target.classList.add('in')
-          paraIO?.unobserve(e.target)
-        }
+        // 进入 → 模糊淡入；离开 → 复位，下次再进来重新播放
+        if (e.isIntersecting) e.target.classList.add('in')
+        else e.target.classList.remove('in')
       })
     },
-    { threshold: 0.12 }
+    { root: card, threshold: 0.06, rootMargin: '0px 0px -6% 0px' }
   )
-  passage.querySelectorAll('.para').forEach((el) => {
-    el.classList.remove('in')
-    paraIO!.observe(el)
-  })
+  passage.querySelectorAll('.para').forEach((el) => paraIO!.observe(el))
 }
 
 const reviewMode = computed(() => store.mode === 'REVIEW')
@@ -471,6 +482,12 @@ async function loadArticle(id: number) {
     words.value = data.words
     questions.value = data.questions
     lastAttempt.value = data.lastAttempt
+
+    // 数字从 0 滚上去
+    shownWords.value = 0
+    shownQuestions.value = 0
+    animateCount(data.article?.wordCount || 0, shownWords)
+    animateCount((data.questions || []).length, shownQuestions)
     // DD-二 1.3：有交卷记录 → 直接进复盘（REVIEW 恢复）
     if (lastAttempt.value) {
       store.mode = 'REVIEW'
@@ -897,7 +914,13 @@ async function batchReview() {
 }
 .article-card::-webkit-scrollbar { width: 5px; }
 .article-card::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
-.article-title { color: var(--ink); font-size: 25px; line-height: 1.35; margin: 0 0 4px; letter-spacing: -.01em; }
+.article-title { color: var(--ink); font-size: 27px; line-height: 1.32; margin: 0 0 4px; letter-spacing: -.015em; }
+
+.meta-num {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 
 /* 手绘下划线 */
 .swash { display: block; margin: 0 0 18px; }
