@@ -50,10 +50,6 @@
   @keyframes drift-a { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(70px,50px,0) scale(1.12); } }
   @keyframes drift-b { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-60px,-40px,0) scale(1.15); } }
 
-  .progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 60;
-              background: linear-gradient(90deg,var(--brand),var(--brand-2));
-              transition: width .1s linear; box-shadow: 0 0 8px rgba(46,139,114,.5); }
-
   /* ---------- 顶栏：三格网格，导航居中 ---------- */
   .topbar { position: sticky; top: 0; z-index: 50; height: 64px;
             background: rgba(246,243,236,.82); backdrop-filter: saturate(180%) blur(14px);
@@ -285,7 +281,6 @@
 </head>
 <body>
 
-<div class="progress" id="progress"></div>
 <div class="glow glow-a"></div>
 <div class="glow glow-b"></div>
 
@@ -413,22 +408,32 @@
 </div>
 
 <script>
-  const progress = document.getElementById('progress');
   const topbar = document.getElementById('topbar');
   const ring = document.getElementById('ring');
   const pctEl = document.getElementById('pct');
   const RING_LEN = 201;
 
-  function onScroll() {
-    const h = document.documentElement;
-    const max = h.scrollHeight - h.clientHeight;
-    const pct = max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0;
-    progress.style.width = pct + '%';
-    topbar.classList.toggle('scrolled', h.scrollTop > 8);
+  /* 顶栏阴影只看滚动，与阅读进度无关 */
+  document.addEventListener('scroll', () => {
+    topbar.classList.toggle('scrolled', document.documentElement.scrollTop > 8);
+  }, { passive: true });
+
+  /* ---------- 阅读进度：由光标所在段落决定，不跟页面滚动 ---------- */
+  const paraList = [...document.querySelectorAll('.para')];
+  let reached = -1;
+
+  function markRead(i) {
+    if (i <= reached) return;              // 读过的不回退
+    reached = i;
+    const pct = Math.round(((i + 1) / paraList.length) * 100);
     ring.style.strokeDashoffset = RING_LEN - (RING_LEN * pct / 100);
-    pctEl.textContent = Math.round(pct) + '%';
+    pctEl.textContent = pct + '%';
   }
-  document.addEventListener('scroll', onScroll, { passive: true });
+
+  paraList.forEach((p, i) => {
+    p.addEventListener('mouseenter', () => markRead(i));   // 光标进入段落即视为读到
+    p.addEventListener('click', () => markRead(i));        // 点词同样算
+  });
 
   /* ---------- 全文分词：所有英文单词都可点 ---------- */
   function wrapWords(root) {
@@ -461,7 +466,7 @@
   wrapWords(document.getElementById('passage'));
 
   /* 段落进入 */
-  const paras = [...document.querySelectorAll('.para')];
+  const paras = paraList;
   const io = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (e.isIntersecting) {
