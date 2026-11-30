@@ -1,0 +1,26 @@
+# 生产环境配置（--spring.profiles.active=prod）
+#
+# 这里故意不给默认值：任何一项缺失，应用启动时立即失败，
+# 而不是带着弱默认值跑起来、事后才发现。
+#
+# 需要的环境变量：
+#   DB_HOST / DB_USER / DB_PASSWORD / LEXIVERSE_JWT_SECRET / DEEPSEEK_API_KEY
+# 可选：
+#   DB_PORT(3306) / DB_NAME(lexiverse) / SERVER_PORT(9000) / LEXIVERSE_DAILY_QUOTA(20)
+
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME:lexiverse}?useUnicode=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+lexiverse:
+  jwt:
+    secret: ${LEXIVERSE_JWT_SECRET}
+  llm:
+    api-key: ${DEEPSEEK_API_KEY}
+
+logging:
+  level:
+    root: INFO
+    com.lexiverse: INFO

@@ -1,5 +1,5 @@
 server:
-  port: 9000
+  port: ${SERVER_PORT:9000}
 
 spring:
   servlet:
@@ -7,28 +7,29 @@ spring:
       max-file-size: 2MB
       max-request-size: 2MB
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/lexiverse?useUnicode=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai
-    username: root
-    password: 123456
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:lexiverse}?useUnicode=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis:
-  # 全部使用注解 Mapper，无 XML（检查项5修正）
+  # 全部使用注解 Mapper，无 XML
   configuration:
     map-underscore-to-camel-case: true
 
 lexiverse:
   jwt:
-    secret: ${LEXIVERSE_JWT_SECRET:lexiverse-dev-secret-please-change-in-production-2026}
-    expire-hours: 24
+    # 生产环境必须通过环境变量提供强随机值，见 application-prod.yml
+    secret: ${LEXIVERSE_JWT_SECRET:lexiverse-dev-only-secret-change-before-deploy}
+    expire-hours: ${JWT_EXPIRE_HOURS:24}
   quota:
-    # 本地自用：放开额度（原多用户上限20，改999基本等于不限）
-    daily: 999
+    # 单用户每日生成上限，防滥用。本地自用可设 .env 的 LEXIVERSE_DAILY_QUOTA=999
+    daily: ${LEXIVERSE_DAILY_QUOTA:20}
   llm:
-    base-url: https://api.deepseek.com
-    model: deepseek-chat
+    base-url: ${LEXIVERSE_LLM_BASE_URL:https://api.deepseek.com}
+    model: ${LEXIVERSE_LLM_MODEL:deepseek-chat}
     api-key: ${DEEPSEEK_API_KEY:}
-    timeout-seconds: 120
+    timeout-seconds: ${LEXIVERSE_LLM_TIMEOUT:120}
   generate:
     max-retry: 2
     min-hit-ratio: 0.8
