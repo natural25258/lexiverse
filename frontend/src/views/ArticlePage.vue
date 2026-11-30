@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GlassCard from '../components/GlassCard.vue'
@@ -375,14 +375,51 @@ function onPassageClick(ev: MouseEvent) {
 
 /** 滚动时同步左栏高亮 */
 function updateActiveByScroll() {
-  const els = document.querySelectorAll('.para')
+  const els = Array.from(document.querySelectorAll('.para')) as HTMLElement[]
   if (!els.length) return
-  const y = window.scrollY + 200
+
+  const doc = document.documentElement
+  // 已经滚到页面底部 → 直接高亮最后一段
+  const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 8
+  if (atBottom) {
+    activePara.value = els.length - 1
+    return
+  }
+
+  // 以视口 35% 处作为“当前阅读线”
+  const line = window.scrollY + window.innerHeight * 0.35
   let idx = 0
   els.forEach((el, i) => {
-    if ((el as HTMLElement).getBoundingClientRect().top + window.scrollY <= y) idx = i
+    const top = el.getBoundingClientRect().top + window.scrollY
+    if (top <= line) idx = i
   })
   activePara.value = idx
+}
+
+/* ---------- 段落进场动效 ---------- */
+let paraIO: IntersectionObserver | null = null
+
+function observeParas() {
+  const passage = document.querySelector('.passage') as HTMLElement | null
+  if (!passage) return
+  passage.classList.add('reveal')
+
+  if (paraIO) paraIO.disconnect()
+  paraIO = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in')
+          paraIO?.unobserve(e.target)
+        }
+      })
+    },
+    { threshold: 0.12 }
+  )
+  passage.querySelectorAll('.para').forEach((el) => {
+    el.classList.remove('in')
+    paraIO!.observe(el)
+  })
 }
 
 const reviewMode = computed(() => store.mode === 'REVIEW')
@@ -460,6 +497,11 @@ async function loadArticle(id: number) {
       store.mode = 'EXAM_READY'
       router.replace({ query: {} })
     }
+
+    // 渲染完成后初始化动效与进度
+    await nextTick()
+    observeParas()
+    updateActiveByScroll()
   } catch (e) {
     ElMessage.error(errMsg(e))
     router.back()
@@ -483,6 +525,7 @@ watch(() => route.params.id, (nid) => {
 
 onUnmounted(() => {
   if (tickTimer) clearInterval(tickTimer)
+  if (paraIO) { paraIO.disconnect(); paraIO = null }
   stopRegenPolling()
   window.removeEventListener('scroll', updateActiveByScroll)
   // 离开阅读页清理实战状态（顶栏全局词典锁定依赖该状态）
@@ -851,6 +894,38 @@ async function batchReview() {
 .para { margin-bottom: 26px; }
 .para:last-child { margin-bottom: 0; }
 .para-en { margin: 0; }
+
+/* 段落进入：模糊上浮（由 IntersectionObserver 加 .in） */
+.passage.reveal .para {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(5px);
+}
+.passage.reveal .para.in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.para {
+  transition: opacity .6s var(--ease), transform .6s var(--ease), filter .6s var(--ease);
+}
+
+/* 卡片进场 */
+.article-card { animation: card-in .5s var(--ease) both; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px) scale(.99); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 目标词：悬停时下划线扫过 + 轻微上浮 */
+.target-word {
+  transition: background .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.target-word:hover {
+  background: #D8EAE1;
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 var(--brand-2);
+}
 .seg-target .target-word { margin: 0 1px; }
 
 /* 中文对照：可读但不抢主体 */
@@ -871,14 +946,29 @@ async function batchReview() {
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: var(--amber-warn); border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
 }
-.side { display: flex; flex-direction: column; gap: 16px; }
-.dict-card { padding: 20px; position: sticky; top: 72px; }
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 92px;
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #DCD6CA transparent;
+}
+.side::-webkit-scrollbar { width: 4px; }
+.side::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
+
+/* 释义卡不再单独吸顶，避免盖住下方题目 */
+.dict-card { padding: 20px; }
 .dict-word { color: var(--brand); font-size: 20px; font-weight: 700; }
 .dict-en { margin-top: 8px; font-size: 13px; }
 .dict-cn { margin-top: 6px; color: var(--text-primary); line-height: 1.6; }
 .dict-empty, .dict-skeleton { padding: 12px 0; text-align: center; }
 .quiz-card { padding: 20px; }
-.quiz-scroll { max-height: calc(100vh - 190px); }
+.quiz-scroll { max-height: none; overflow: visible; }
 .q-title { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
 .fold {
   color: var(--brand); padding: 10px; text-align: center; cursor: pointer;
@@ -919,7 +1009,8 @@ async function batchReview() {
 }
 @media (max-width: 992px) {
   .layout { grid-template-columns: 1fr; }
-  .dict-card { position: static; order: -1; }  /* 移动端小窗置顶（简化处理底部抽屉） */
+  .side { position: static; max-height: none; overflow: visible; padding-right: 0; }
+  .dict-card { order: -1; }  /* 移动端小窗置顶 */
   .article-card { padding: 24px 20px 26px; }
   .article-title { font-size: 21px; }
   .passage { font-size: 16px; }
