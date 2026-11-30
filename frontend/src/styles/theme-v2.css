@@ -1,0 +1,282 @@
+/* ============================================================
+ * 词境 LexiVerse — 主题 v2（暖白 · 低饱和 · 大留白）
+ *
+ * 迁移原则：保持变量名与类名不变，只替换数值。
+ * 这样 7 个页面无需改动即可整体换肤（见 docs/ui-v2-migration.md B1）。
+ * 旧文件 glass.css 已由本文件取代。
+ * ============================================================ */
+
+:root {
+  /* ---------- 基础色 ---------- */
+  --bg:             #F6F3EC;
+  --surface:        #FFFFFF;
+  --surface-soft:   #FBF8F2;
+  --ink:            #1B1B1D;
+  --ink-2:          #57575B;
+  --ink-3:          #9C9A94;
+  --line:           #EAE4D9;
+  --line-soft:      #F2EDE3;
+
+  /* ---------- 主色（单一深绿，不再用渐变） ---------- */
+  --brand:          #1F6F5C;
+  --brand-2:        #2E8B72;
+  --brand-soft:     #E7F2EC;
+  --warm:           #C8A96A;
+
+  /* ---------- 兼容旧变量名（组件里大量引用，勿删） ---------- */
+  --glass-bg:       var(--surface);
+  --glass-border:   var(--line-soft);
+  --glass-blur:     none;
+
+  --text-primary:   var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-article:   #26303A;
+
+  --accent-from:    #2E8B72;
+  --accent-to:      #1F6F5C;
+  --accent-grad:    linear-gradient(135deg, #2E8B72, #1F6F5C);
+
+  --amber-warn:     #C8871B;
+  --red-wrong:      #C7514B;
+  --green-ok:       #2E8B72;
+
+  --radius-card:    24px;
+  --radius-dialog:  24px;
+
+  /* ---------- 阴影与缓动 ---------- */
+  --shadow-1:       0 2px 10px rgba(28, 28, 30, .045);
+  --shadow-2:       0 16px 40px rgba(28, 28, 30, .09);
+  --ease:           cubic-bezier(.22, 1, .36, 1);
+  --spring:         cubic-bezier(.34, 1.56, .64, 1);
+
+  /* ---------- Element Plus 亮色变量覆盖 ---------- */
+  --el-color-primary:            #1F6F5C;
+  --el-color-primary-light-3:    #4A8E7C;
+  --el-color-primary-light-5:    #77AB9D;
+  --el-color-primary-light-7:    #A5C8BF;
+  --el-color-primary-light-9:    #E7F2EC;
+  --el-color-primary-dark-2:     #185948;
+
+  --el-bg-color:                 #FFFFFF;
+  --el-bg-color-overlay:         #FFFFFF;
+  --el-bg-color-page:            #F6F3EC;
+
+  --el-text-color-primary:       #1B1B1D;
+  --el-text-color-regular:       #4A4A4F;
+  --el-text-color-secondary:     #8A8A8F;
+  --el-text-color-placeholder:   #B5B2AA;
+
+  --el-border-color:             #E8E2D7;
+  --el-border-color-light:       #F0EBE1;
+  --el-border-color-lighter:     #F5F1E9;
+  --el-border-color-extra-light: #FAF7F1;
+
+  --el-fill-color-blank:         #FFFFFF;
+  --el-fill-color-light:         #FAF7F1;
+  --el-fill-color:               #F5F1E9;
+  --el-fill-color-dark:          #EDE8DD;
+
+  --el-mask-color:               rgba(246, 243, 236, .72);
+  --el-disabled-bg-color:        #F3EFE7;
+  --el-disabled-text-color:      #BDB8AE;
+  --el-disabled-border-color:    #E8E2D7;
+
+  --el-box-shadow-light:         0 8px 24px rgba(28, 28, 30, .08);
+  --el-box-shadow:               0 12px 32px rgba(28, 28, 30, .10);
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: light; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background-color: var(--bg);
+  /* 纸张噪点：2.5% 透明度，叠在底色之上、内容之下 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 背景光晕（沿用 .aurora 类名，配色改暖） ---------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 52vw;
+  height: 52vw;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: .55;
+}
+.aurora::before {
+  background: radial-gradient(circle, #DCEBE2 0%, transparent 70%);
+  top: -18vw;
+  left: -14vw;
+  animation: aurora-drift-a 34s ease-in-out infinite alternate;
+}
+.aurora::after {
+  background: radial-gradient(circle, #F0E4CC 0%, transparent 70%);
+  bottom: -20vw;
+  right: -12vw;
+  animation: aurora-drift-b 42s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift-a {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(7vw, 5vh) scale(1.12); }
+}
+@keyframes aurora-drift-b {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-6vw, -4vh) scale(1.15); }
+}
+
+/* ---------- 卡片：实色白 + 极淡阴影（类名沿用 glass-card） ---------- */
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.glass-card--hover {
+  transition: transform .28s var(--ease), box-shadow .28s var(--ease), border-color .28s var(--ease);
+}
+.glass-card--hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--line);
+  box-shadow: var(--shadow-2);
+}
+
+/* ---------- 内部滚动区 ---------- */
+.scroll-area {
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #DCD6CA transparent;
+}
+.scroll-area::-webkit-scrollbar { width: 4px; }
+.scroll-area::-webkit-scrollbar-thumb {
+  background: #DCD6CA;
+  border-radius: 4px;
+}
+
+/* ---------- 按压反馈 ---------- */
+button:not(:disabled),
+.el-button:not(.is-disabled),
+.clickable {
+  transition: transform .12s var(--ease), background-color .2s var(--ease),
+              color .2s var(--ease), border-color .2s var(--ease);
+}
+button:not(:disabled):active,
+.el-button:not(.is-disabled):active,
+.clickable:active {
+  transform: scale(.97);
+}
+
+/* ---------- 主按钮（胶囊） ---------- */
+.btn-cta {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 10px 22px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(31, 111, 92, .22);
+  transition: all .22s var(--ease);
+}
+.btn-cta:hover {
+  background: #1A5F4E;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(31, 111, 92, .26);
+}
+.btn-cta:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: all .2s var(--ease);
+}
+.btn-ghost:hover {
+  background: #fff;
+  border-color: #DFD6C6;
+  color: var(--ink);
+}
+
+/* ---------- 生成等待：流动边框（换成绿色系） ---------- */
+.gen-pulse { position: relative; }
+.gen-pulse::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--pulse-angle, 0deg),
+    var(--brand-2), var(--warm), transparent 30%, transparent 70%, var(--brand-2));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: pulse-rotate 2.6s linear infinite;
+}
+@property --pulse-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes pulse-rotate {
+  to { --pulse-angle: 360deg; }
+}
+
+/* ---------- 选中态 ---------- */
+::selection {
+  background: rgba(31, 111, 92, .18);
+  color: var(--ink);
+}
+
+/* ---------- 阅读页目标词 ---------- */
+.target-word {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 5px;
+  padding: 0 3px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* ---------- 长列表行（不用阴影，性能优先） ---------- */
+.row-flat {
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+}
+
+/* ---------- 无障碍 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .aurora::before,
+  .aurora::after,
+  .gen-pulse::before {
+    animation: none !important;
+  }
+  .glass-card--hover:hover { transform: none; }
+  button, .el-button, .clickable { transition: none !important; }
+}

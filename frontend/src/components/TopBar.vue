@@ -27,8 +27,7 @@
         </div>
       </div>
 
-      <span class="spacer"></span>
-      <el-dropdown v-if="auth.isLoggedIn" @command="onCommand">
+      <el-dropdown v-if="auth.isLoggedIn" class="user-area" @command="onCommand">
         <span class="user-chip clickable">
           {{ auth.nickname || auth.username }}
           <el-icon><ArrowDown /></el-icon>
@@ -147,64 +146,88 @@ function onCommand(cmd: string) {
 </script>
 
 <style scoped>
+/* 搜索框居中：网格三格布局在 style.css 里定义 */
 .search-box {
   position: relative;
-  margin-left: 24px;
+  justify-self: center;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: border-color 0.2s ease;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .7);
+  border: 1px solid var(--line-soft);
+  transition: border-color .2s var(--ease), background .2s var(--ease),
+              box-shadow .2s var(--ease);
 }
-.search-box:focus-within { border-color: rgba(34, 211, 238, 0.4); }
-.search-box.locked { opacity: 0.45; }
-.search-ico { color: var(--text-secondary); font-size: 14px; }
+.search-box:hover { background: #fff; }
+.search-box:focus-within {
+  background: #fff;
+  border-color: var(--brand-2);
+  box-shadow: 0 0 0 3px rgba(46, 139, 114, .12);
+}
+.search-box.locked { opacity: .45; }
+
+.search-ico { color: var(--ink-3); font-size: 14px; }
+
 .search-box input {
-  background: none; border: none; outline: none;
-  color: var(--text-primary); font-size: 13px; width: 190px;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--ink);
+  font-size: 13px;
+  width: 200px;
   font-family: inherit;
 }
-.search-box input::placeholder { color: var(--text-secondary); opacity: 0.7; }
+.search-box input::placeholder { color: var(--ink-3); }
+
 .search-panel {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
   width: 300px;
-  padding: 16px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-2);
   z-index: 200;
   text-align: left;
+  animation: panel-in .22s var(--ease) both;
 }
-.dict-word { color: #67e8f9; font-size: 17px; font-weight: 700; }
-.dict-en { margin-top: 6px; font-size: 12px; line-height: 1.5; }
-.dict-cn { margin-top: 6px; color: var(--text-primary); font-size: 14px; line-height: 1.6; }
-.pad { padding: 8px 0; text-align: center; }
-.pad-top { margin-top: 12px; }
-.mini { padding: 6px 14px; font-size: 13px; }
+@keyframes panel-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
 
-@media (max-width: 768px) {
-  .search-box { margin-left: 12px; flex: 1; }
-  .search-box input { width: 100%; }
-  .search-panel { width: 260px; }
-}
+.dict-word { color: var(--brand); font-size: 18px; font-weight: 700; }
+.dict-en { margin-top: 6px; font-size: 12px; line-height: 1.5; }
+.dict-cn { margin-top: 8px; color: var(--ink); font-size: 14px; line-height: 1.7; }
+.pad { padding: 8px 0; text-align: center; }
+.pad-top { margin-top: 14px; }
+.mini { padding: 7px 16px; font-size: 13px; }
+
+.user-area { justify-self: end; }
 
 .user-chip {
-  color: var(--text-secondary);
+  color: var(--ink-2);
   font-size: 14px;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 7px 12px;
+  border-radius: 999px;
   cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease);
 }
-.user-chip:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.06); }
+.user-chip:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, .75);
+}
+
+@media (max-width: 768px) {
+  .search-box input { width: 120px; }
+  .search-panel { width: 250px; }
+}
 </style>
