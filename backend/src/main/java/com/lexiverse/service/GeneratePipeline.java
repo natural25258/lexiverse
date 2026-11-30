@@ -104,6 +104,18 @@ public class GeneratePipeline {
     /** 目标词（选词模式 wordId 非空；探索模式 wordId=null 不进生词本） */
     public record TargetWord(String text, String definition, Long wordId) {}
 
+    /**
+     * 中文对照要求：追加在模板之后，因此不依赖数据库里的 Prompt 模板内容。
+     * 模型若忽略此要求，解析阶段只会丢弃译文，不影响文章与题目。
+     */
+    private static final String TRANSLATION_RULE = """
+
+            【附加要求：中文对照】
+            在同一个 JSON 中额外输出 "translations" 字段：按 passage 的段落顺序（以空行分段），
+            逐段给出通顺自然的中文翻译，数量必须与正文段落数完全一致，不要合并或拆分段落。
+            示例："translations":["第一段译文","第二段译文"]
+            """;
+
     /** 流水线输出（已通过硬校验与命中校验） */
     static class ParsedArticle {
         String title;
@@ -113,6 +125,8 @@ public class GeneratePipeline {
         double hitRatio;
         Integer promptTokens;
         Integer completionTokens;
+        /** 中文对照 JSON 数组；null 表示未产出或与段落数不符 */
+        String translationsJson;
     }
 
     @Async("generateExecutor")
@@ -144,7 +158,8 @@ public class GeneratePipeline {
                     .replace("{words}", wordsBlock)
                     .replace("{length}", String.valueOf(articleLength))
                     .replace("{quizCount}", String.valueOf(quizCount))
-                    .replace("{targetQuizCount}", String.valueOf(targetQuizCount));
+                    .replace("{targetQuizCount}", String.valueOf(targetQuizCount))
+                    + TRANSLATION_RULE;
 
             // ---- 2. 调用循环（1 + maxRetry 次，DD-三 5.3） ----
             String userPrompt = basePrompt;
@@ -277,10 +292,48 @@ public class GeneratePipeline {
                 p.articleWords.add(aw);
             }
             p.hitRatio = targets.isEmpty() ? 0 : (double) hitCount / targets.size();
+
+            // 中文对照：段落数一致才采纳，否则丢弃（不影响文章与题目）
+            p.translationsJson = parseTranslations(root, p.passage);
+
             p.passage = injectMarks(p.passage, targets);
             return p;
         } catch (Exception e) {
             log.warn("parse LLM output failed: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 段落数：以空行分段 */
+    private int paragraphCount(String passage) {
+        if (passage == null || passage.isBlank()) return 0;
+        return passage.trim().split("\\n\\s*\\n").length;
+    }
+
+    /**
+     * 解析译文。任何异常、空值、数量不一致都返回 null —— 译文是增强项，
+     * 不能因为它让整篇文章作废。
+     */
+    private String parseTranslations(JsonNode root, String passage) {
+        try {
+            JsonNode arr = root.path("translations");
+            if (!arr.isArray() || arr.isEmpty()) return null;
+
+            int expected = paragraphCount(passage);
+            if (arr.size() != expected) {
+                log.warn("translations count mismatch: got {}, expected {}", arr.size(), expected);
+                return null;
+            }
+
+            List<String> zh = new ArrayList<>();
+            for (JsonNode n : arr) {
+                String s = n.asText("").trim();
+                if (s.isEmpty()) return null;
+                zh.add(s);
+            }
+            return objectMapper.writeValueAsString(zh);
+        } catch (Exception e) {
+            log.warn("parse translations failed: {}", e.getMessage());
             return null;
         }
     }
@@ -336,6 +389,7 @@ public class GeneratePipeline {
             a.setUserId(userId);
             a.setTitle(p.title.length() > 200 ? p.title.substring(0, 200) : p.title);
             a.setContent(p.passage);
+            a.setTranslation(p.translationsJson);
             Matcher wc = TOKEN.matcher(p.passage);
             int wordCount = 0;
             while (wc.find()) wordCount++;

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS `article` (
   `user_id`     BIGINT       NOT NULL,
   `title`       VARCHAR(200) NOT NULL,
   `content`     TEXT         NOT NULL COMMENT '正文，目标词以[[word]]标记',
+  `translation` TEXT         NULL COMMENT '中文对照，JSON 数组按段落对齐',
   `word_count`  INT          NOT NULL DEFAULT 0,
   `difficulty`  VARCHAR(10)  NOT NULL DEFAULT 'CET6',
   `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '0草稿 1可用',

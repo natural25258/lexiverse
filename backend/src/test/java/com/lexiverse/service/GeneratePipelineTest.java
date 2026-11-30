@@ -81,6 +81,55 @@ class GeneratePipelineTest {
         return json(QUIZ_COUNT, "A", EVIDENCE);
     }
 
+    /** 在合法输出上追加 translations 字段 */
+    private String withTranslations(String arrLiteral) {
+        String base = validJson();
+        return base.substring(0, base.length() - 1) + ",\"translations\":" + arrLiteral + "}";
+    }
+
+    @Test
+    @DisplayName("译文条数与段落数一致 → 采纳并序列化")
+    void translationsAccepted() {
+        // 测试正文为单段，故 1 条译文即匹配
+        GeneratePipeline.ParsedArticle p =
+                pipeline.parseAndValidate(withTranslations("[\"第一段译文\"]"), targets("advocate"));
+
+        assertThat(p).isNotNull();
+        assertThat(p.translationsJson).isNotNull();
+        assertThat(p.translationsJson).contains("第一段译文");
+    }
+
+    @Test
+    @DisplayName("译文条数与段落数不符 → 丢弃译文，文章仍可用")
+    void translationsMismatchDropped() {
+        GeneratePipeline.ParsedArticle p =
+                pipeline.parseAndValidate(withTranslations("[\"甲\",\"乙\",\"丙\"]"), targets("advocate"));
+
+        assertThat(p).isNotNull();                 // 不能因为译文作废整篇
+        assertThat(p.translationsJson).isNull();
+        assertThat(p.questions).hasSize(QUIZ_COUNT);
+    }
+
+    @Test
+    @DisplayName("没有 translations 字段 → 正常解析，译文为 null")
+    void translationsAbsent() {
+        GeneratePipeline.ParsedArticle p =
+                pipeline.parseAndValidate(validJson(), targets("advocate"));
+
+        assertThat(p).isNotNull();
+        assertThat(p.translationsJson).isNull();
+    }
+
+    @Test
+    @DisplayName("译文含空串 → 丢弃")
+    void translationsWithBlankDropped() {
+        GeneratePipeline.ParsedArticle p =
+                pipeline.parseAndValidate(withTranslations("[\"  \"]"), targets("advocate"));
+
+        assertThat(p).isNotNull();
+        assertThat(p.translationsJson).isNull();
+    }
+
     private List<GeneratePipeline.TargetWord> targets(String... words) {
         return java.util.Arrays.stream(words)
                 .map(w -> new GeneratePipeline.TargetWord(w, null, 1L))

@@ -7,8 +7,8 @@ import java.util.List;
 
 public interface ArticleMapper {
 
-    @Insert("INSERT INTO article (user_id, title, content, word_count, difficulty, " +
-            "question_count, source) VALUES (#{userId}, #{title}, #{content}, #{wordCount}, " +
+    @Insert("INSERT INTO article (user_id, title, content, translation, word_count, difficulty, " +
+            "question_count, source) VALUES (#{userId}, #{title}, #{content}, #{translation}, #{wordCount}, " +
             "#{difficulty}, #{questionCount}, #{source})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Article article);

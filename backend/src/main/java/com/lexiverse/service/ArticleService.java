@@ -127,8 +127,21 @@ public class ArticleService {
         data.put("article", articleMap);
         data.put("words", words);
         data.put("questions", questions);
+        data.put("translations", parseTranslations(article.getTranslation()));
         data.put("lastAttempt", last == null ? null : attemptBrief(last));
         return data;
+    }
+
+    /** 中文对照：JSON 数组 → List；无数据或格式异常时返回空数组 */
+    private List<String> parseTranslations(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, String.class));
+        } catch (Exception e) {
+            log.warn("parse translation failed: {}", e.getMessage());
+            return List.of();
+        }
     }
 
     public Map<String, Object> delete(Long userId, Long articleId) {

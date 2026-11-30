@@ -197,6 +197,38 @@ class ArticleServiceTest {
             assertThatThrownBy(() -> articleService.detail(UID, 999L, "EXAM"))
                     .isInstanceOf(BizException.class);
         }
+
+        @Test
+        @DisplayName("中文对照：JSON 数组被解析为列表下发")
+        @SuppressWarnings("unchecked")
+        void translationsParsed() {
+            Article a = new Article();
+            a.setId(AID);
+            a.setTitle("t");
+            a.setContent("p1\n\np2");
+            a.setTranslation("[\"第一段\",\"第二段\"]");
+            when(articleMapper.selectById(AID, UID)).thenReturn(a);
+
+            Map<String, Object> data = articleService.detail(UID, AID, "PRACTICE");
+
+            assertThat((List<String>) data.get("translations"))
+                    .containsExactly("第一段", "第二段");
+        }
+
+        @Test
+        @DisplayName("中文对照：为空或格式损坏时返回空数组，不影响接口")
+        void translationsFallback() {
+            Article a = new Article();
+            a.setId(AID);
+            a.setTitle("t");
+            a.setContent("p1");
+            a.setTranslation("not json");
+            when(articleMapper.selectById(AID, UID)).thenReturn(a);
+
+            Map<String, Object> data = articleService.detail(UID, AID, "EXAM");
+
+            assertThat((List<String>) data.get("translations")).isEmpty();
+        }
     }
 
     @Nested
