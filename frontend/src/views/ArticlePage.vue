@@ -59,6 +59,9 @@
       <GlassCard class="article-card">
         <div class="article-head">
           <h1 class="article-title">{{ article.title }}</h1>
+          <svg class="swash" width="220" height="10" viewBox="0 0 220 10" aria-hidden="true">
+            <path d="M2 7 C 46 2, 92 8, 132 4 S 198 3, 218 6" />
+          </svg>
           <p class="meta sub-text">
             {{ article.wordCount }} 词 · {{ article.difficulty }} ·
             {{ article.source === 'EXPLORE' ? '探索' : '选词生成' }}
@@ -807,9 +810,20 @@ async function batchReview() {
 .layout {
   display: grid;
   grid-template-columns: 204px minmax(0, 1fr) 372px;
-  gap: 30px;
+  grid-template-areas:
+    "nav article tools"
+    "nav quiz    tools";
+  column-gap: 30px;
+  row-gap: 20px;
   align-items: start;
 }
+.rail-left { grid-area: nav; }
+.article-card { grid-area: article; }
+
+/* .side 只作逻辑容器：display:contents 让子卡片直接参与父网格 */
+.side { display: contents; }
+.dict-card { grid-area: tools; }
+.quiz-card { grid-area: quiz; }
 
 /* ---------- 左栏 ---------- */
 .rail { position: sticky; top: 92px; }
@@ -858,7 +872,21 @@ async function batchReview() {
 
 /* ---------- 中栏 ---------- */
 .article-card { padding: 32px 38px 34px; }
-.article-title { color: var(--ink); font-size: 25px; line-height: 1.35; margin: 0 0 6px; letter-spacing: -.01em; }
+.article-title { color: var(--ink); font-size: 25px; line-height: 1.35; margin: 0 0 4px; letter-spacing: -.01em; }
+
+/* 手绘下划线 */
+.swash { display: block; margin: 0 0 18px; }
+.swash path {
+  stroke: var(--warm);
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: swash-draw 1s var(--ease) .3s forwards;
+}
+@keyframes swash-draw { to { stroke-dashoffset: 0; } }
+
 .article-head .meta { margin: 0 0 18px; }
 
 .toolbar {
@@ -891,9 +919,24 @@ async function batchReview() {
   color: var(--text-article); font-size: 17px; line-height: 1.95;
   margin-top: 4px;
 }
-.para { margin-bottom: 26px; }
+.para { position: relative; padding-left: 18px; margin-bottom: 26px; }
 .para:last-child { margin-bottom: 0; }
 .para-en { margin: 0; }
+
+/* 阅读轨迹点 */
+.para::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background .4s var(--ease), transform .4s var(--spring), box-shadow .4s var(--ease);
+}
+.para.in::before { background: var(--brand-2); transform: scale(1.15); }
+.para.in:hover::before { box-shadow: 0 0 0 4px rgba(46, 139, 114, .14); }
 
 /* 段落进入：模糊上浮（由 IntersectionObserver 加 .in） */
 .passage.reveal .para {
@@ -946,28 +989,17 @@ async function batchReview() {
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: var(--amber-warn); border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
 }
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* 释义卡固定在右侧工具列，不再压住题目（题目已在中栏） */
+.dict-card {
+  padding: 20px;
   position: sticky;
   top: 92px;
-  max-height: calc(100vh - 112px);
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: #DCD6CA transparent;
 }
-.side::-webkit-scrollbar { width: 4px; }
-.side::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
-
-/* 释义卡不再单独吸顶，避免盖住下方题目 */
-.dict-card { padding: 20px; }
 .dict-word { color: var(--brand); font-size: 20px; font-weight: 700; }
 .dict-en { margin-top: 8px; font-size: 13px; }
 .dict-cn { margin-top: 6px; color: var(--text-primary); line-height: 1.6; }
 .dict-empty, .dict-skeleton { padding: 12px 0; text-align: center; }
-.quiz-card { padding: 20px; }
+.quiz-card { padding: 20px 24px; }
 .quiz-scroll { max-height: none; overflow: visible; }
 .q-title { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
 .fold {
@@ -1004,13 +1036,20 @@ async function batchReview() {
 }
 @media (prefers-reduced-motion: reduce) { .regen-pulse { animation: none; } }
 @media (max-width: 1280px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 352px; gap: 24px; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-areas: "article tools" "quiz tools";
+    column-gap: 24px;
+  }
   .rail-left { display: none; }
 }
 @media (max-width: 992px) {
-  .layout { grid-template-columns: 1fr; }
-  .side { position: static; max-height: none; overflow: visible; padding-right: 0; }
-  .dict-card { order: -1; }  /* 移动端小窗置顶 */
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: "article" "quiz" "tools";
+    row-gap: 16px;
+  }
+  .dict-card { position: static; }
   .article-card { padding: 24px 20px 26px; }
   .article-title { font-size: 21px; }
   .passage { font-size: 16px; }
