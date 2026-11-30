@@ -85,13 +85,13 @@ async function submit() {
 .auth-card { width: 100%; max-width: 400px; padding: 40px 36px 32px; }
 .brand {
   margin: 0; font-size: 28px; font-weight: 700; text-align: center;
-  background: linear-gradient(135deg, #22D3EE, #3B82F6);
+  background: var(--accent-grad);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .slogan { text-align: center; color: var(--text-secondary); margin: 8px 0 28px; font-size: 14px; }
 .submit { width: 100%; margin-top: 20px; padding: 12px; font-size: 16px; }
 .error { color: var(--red-wrong); font-size: 13px; margin: 10px 0 0; }
 .switch { text-align: center; margin: 18px 0 0; }
-.switch a { color: #67E8F9; text-decoration: none; }
-:deep(.el-radio-button__inner) { background: rgba(255,255,255,0.05); color: var(--text-secondary); border: none; }
+.switch a { color: var(--brand); text-decoration: none; }
+:deep(.el-radio-button__inner) { background: var(--surface-soft); color: var(--text-secondary); border: none; }
 </style>

@@ -82,7 +82,7 @@ async function submit() {
   font-size: 28px;
   font-weight: 700;
   text-align: center;
-  background: linear-gradient(135deg, #22D3EE, #3B82F6);
+  background: var(--accent-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -96,5 +96,5 @@ async function submit() {
 .submit { width: 100%; margin-top: 20px; padding: 12px; font-size: 16px; }
 .error { color: var(--red-wrong); font-size: 13px; margin: 10px 0 0; }
 .switch { text-align: center; margin: 18px 0 0; }
-.switch a { color: #67E8F9; text-decoration: none; }
+.switch a { color: var(--brand); text-decoration: none; }
 </style>

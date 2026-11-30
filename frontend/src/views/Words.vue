@@ -239,10 +239,10 @@ function sourceText(s: string) {
 .word-table { width: 100%; border-collapse: collapse; }
 .word-table th {
   text-align: left; color: var(--text-secondary); font-weight: 500;
-  font-size: 13px; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft);
 }
-.word-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
-.word-text { color: #67E8F9; font-weight: 600; }
+.word-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-soft); }
+.word-text { color: var(--brand); font-weight: 600; }
 .def { color: var(--text-secondary); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { padding: 48px; text-align: center; }
 .import-result { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }

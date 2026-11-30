@@ -577,7 +577,7 @@ async function batchReview() {
 .article-page { max-width: 1280px; }
 .layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; align-items: start; }
 .article-card { padding: 28px 32px; }
-.article-title { color: #fff; font-size: 22px; margin: 0 0 6px; }
+.article-title { color: var(--ink); font-size: 22px; margin: 0 0 6px; }
 .article-scroll { max-height: calc(100vh - 190px); }
 .passage {
   color: var(--text-article); font-size: 16px; line-height: 2;
@@ -589,34 +589,34 @@ async function batchReview() {
 .overtime-tip {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #FCD34D; border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
+  color: var(--amber-warn); border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
 }
 .side { display: flex; flex-direction: column; gap: 16px; }
 .dict-card { padding: 20px; position: sticky; top: 72px; }
-.dict-word { color: #67E8F9; font-size: 20px; font-weight: 700; }
+.dict-word { color: var(--brand); font-size: 20px; font-weight: 700; }
 .dict-en { margin-top: 8px; font-size: 13px; }
 .dict-cn { margin-top: 6px; color: var(--text-primary); line-height: 1.6; }
 .dict-empty, .dict-skeleton { padding: 12px 0; text-align: center; }
 .quiz-card { padding: 20px; }
 .quiz-scroll { max-height: calc(100vh - 190px); }
-.q-title { color: #fff; font-weight: 600; margin-bottom: 12px; }
+.q-title { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
 .fold {
-  color: #67E8F9; padding: 10px; text-align: center; cursor: pointer;
-  border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px;
+  color: var(--brand); padding: 10px; text-align: center; cursor: pointer;
+  border: 1px dashed var(--line); border-radius: 10px;
 }
-.score-card { text-align: center; padding: 8px 0 16px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
+.score-card { text-align: center; padding: 8px 0 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 16px; }
 .score { color: var(--green-ok); font-size: 36px; font-weight: 700; }
-.wrong-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.wrong-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .choice-list { display: flex; flex-direction: column; gap: 12px; }
 .choice-card {
   padding: 16px 18px; border-radius: 12px;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  background: var(--surface-soft); border: 1px solid var(--line-soft);
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 .choice-card:hover { border-color: rgba(34,211,238,0.4); transform: scale(0.99); }
 .choice-card.disabled { pointer-events: none; opacity: 0.6; }
 .choice-title { color: var(--text-primary); font-weight: 600; font-size: 15px; }
-.quota-tip { font-size: 12px; color: #FCD34D; font-weight: 400; margin-left: 6px; }
+.quota-tip { font-size: 12px; color: var(--amber-warn); font-weight: 400; margin-left: 6px; }
 .regen-status {
   margin-top: 14px; padding: 14px; border-radius: 12px;
   display: flex; gap: 12px; align-items: center;
@@ -625,7 +625,7 @@ async function batchReview() {
 }
 .regen-pulse {
   width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
-  background: linear-gradient(135deg, #22D3EE, #3B82F6);
+  background: var(--accent-grad);
   animation: regen-breathe 1.4s ease-in-out infinite;
 }
 @keyframes regen-breathe {

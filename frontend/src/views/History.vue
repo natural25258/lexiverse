@@ -58,7 +58,7 @@ function shortTime(s: string) {
 <style scoped>
 .list { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .item { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; }
-.item:hover { background: rgba(255,255,255,0.05); }
+.item:hover { background: var(--surface-soft); }
 .item-title { color: var(--text-primary); font-weight: 600; }
 .empty { padding: 48px; text-align: center; }
 </style>

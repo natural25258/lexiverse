@@ -275,10 +275,10 @@ function shortTime(s: string) {
 <style scoped>
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .pick-card { padding: 20px; }
-.card-title { margin: 0 0 6px; color: #fff; font-size: 17px; }
+.card-title { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
 .word-pick { max-height: 300px; display: flex; flex-direction: column; gap: 4px; }
 .pick-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
-.pick-row:hover { background: rgba(255,255,255,0.05); }
+.pick-row:hover { background: var(--surface-soft); }
 .pick-row.checked { background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3); }
 .pick-row.disabled { opacity: 0.35; cursor: not-allowed; }
 .pw { color: var(--text-primary); font-weight: 500; min-width: 110px; }
@@ -289,8 +289,8 @@ function shortTime(s: string) {
 .form-row { display: flex; align-items: center; justify-content: space-between; }
 .custom-tip { display: flex; align-items: center; gap: 8px; }
 .running-card { padding: 24px; text-align: center; }
-.running-text { color: #67E8F9; font-size: 17px; font-weight: 600; }
-.sec-title { font-size: 18px; color: #fff; margin: 0; }
+.running-text { color: var(--brand); font-size: 17px; font-weight: 600; }
+.sec-title { font-size: 18px; color: var(--ink); margin: 0; }
 .task-list { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .task-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
 .task-time { min-width: 110px; }

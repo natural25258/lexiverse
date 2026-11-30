@@ -85,23 +85,23 @@ function pick(key: string) {
 <style scoped>
 .q-item {
   padding: 14px; border-radius: 12px; margin-bottom: 12px;
-  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+  background: var(--surface-soft); border: 1px solid var(--surface-soft);
 }
 .q-item.wrong { border-color: rgba(248,113,113,0.5); }
 .q-item.missing { border-color: rgba(245,158,11,0.4); }
 .q-head { display: flex; justify-content: space-between; align-items: center; }
-.q-seq { color: #67E8F9; font-weight: 700; font-size: 13px; }
+.q-seq { color: var(--brand); font-weight: 700; font-size: 13px; }
 .q-flag.ok { color: var(--green-ok); }
 .q-flag.bad, .q-flag.wrong { color: var(--red-wrong); }
 .q-stem { color: var(--text-primary); margin: 8px 0 12px; line-height: 1.6; font-size: 14px; }
 .options { display: flex; flex-direction: column; gap: 6px; }
 .option {
   display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.06); cursor: pointer; font-size: 13px;
+  border: 1px solid var(--line-soft); cursor: pointer; font-size: 13px;
 }
-.option:hover { background: rgba(255,255,255,0.04); }
+.option:hover { background: var(--surface-soft); }
 .option.correct {
-  background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.4); color: #A7F3D0;
+  background: var(--brand-soft); border-color: var(--brand-2); color: var(--brand);
 }
 .option.chosen { background: rgba(34,211,238,0.12); border-color: rgba(34,211,238,0.4); }
 .option.chosen-wrong {
