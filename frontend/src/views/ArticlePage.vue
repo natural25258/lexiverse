@@ -803,20 +803,25 @@ async function batchReview() {
 .article-page { max-width: 1360px; }
 
 /* ---------- 应用式全高布局：只中间滚动 ---------- */
+/* ---------- 应用式全高布局：整页固定，只中间滚动 ---------- */
 .article-page {
-  height: calc(100vh - 64px);
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 18px 26px 22px;
+  padding: 16px 26px 20px;
 }
 
 .layout {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  max-width: 1390px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 340px;
   gap: 48px;
@@ -1092,7 +1097,7 @@ async function batchReview() {
 }
 @media (max-width: 992px) {
   /* 窄屏回到自然文档流：整页滚动，右栏展开 */
-  .article-page { height: auto; overflow: visible; padding: 16px 14px 36px; }
+  .article-page { position: static; height: auto; overflow: visible; padding: 16px 14px 36px; }
   .layout { grid-template-columns: 1fr; gap: 16px; }
   .article-card { overflow: visible; padding: 24px 20px 26px; }
   .side { overflow: visible; }
