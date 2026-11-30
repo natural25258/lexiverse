@@ -94,19 +94,24 @@
       <div class="side">
         <!-- 释义小窗（训练/复盘可用，实战锁定 DD-二 2） -->
         <GlassCard v-if="store.mode === 'PRACTICE' || reviewMode" class="dict-card">
-          <div v-if="dictLoading" class="dict-skeleton sub-text">查询中…</div>
-          <template v-else-if="dict">
-            <div class="dict-word">{{ dict.word }}</div>
-            <div v-if="dict.en" class="dict-en sub-text">{{ dict.en }}</div>
-            <div v-if="dict.cn" class="dict-cn">{{ dict.cn }}</div>
-            <div v-if="!dict.en && !dict.cn" class="sub-text">暂无释义</div>
-            <div class="mt-16">
-              <button v-if="!dict.inWordbook" class="btn-cta" style="padding: 8px 16px; font-size: 14px"
-                @click="collect">加入生词本</button>
-              <el-button v-else size="small" disabled plain>已在生词本</el-button>
+          <div class="dict-body">
+            <template v-if="dict">
+              <div class="dict-word">{{ dict.word }}</div>
+              <div class="dict-en">{{ dict.en || '\u00a0' }}</div>
+              <div class="dict-cn">{{ dict.cn || '暂无释义' }}</div>
+            </template>
+            <div v-else-if="dictLoading" class="dict-placeholder">查询中…</div>
+            <div v-else class="dict-placeholder">
+              点击文中任意单词查看释义<br />
+              查到的词可以直接收进生词本
             </div>
-          </template>
-          <div v-else class="sub-text dict-empty">点击文中任意单词查看释义</div>
+          </div>
+
+          <div class="dict-actions">
+            <button v-if="dict && !dict.inWordbook" class="btn-cta dict-btn" @click="collect">加入生词本</button>
+            <el-button v-else-if="dict" size="small" disabled plain>已在生词本</el-button>
+            <button v-else class="btn-ghost dict-btn" disabled>加入生词本</button>
+          </div>
         </GlassCard>
 
         <!-- 题目区 -->
@@ -1085,11 +1090,33 @@ async function batchReview() {
   color: var(--amber-warn); border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
 }
 /* 释义卡固定在上方，不参与滚动 */
-.dict-card { flex: none; padding: 20px; }
-.dict-word { color: var(--brand); font-size: 20px; font-weight: 700; }
-.dict-en { margin-top: 8px; font-size: 13px; }
-.dict-cn { margin-top: 6px; color: var(--text-primary); line-height: 1.6; }
-.dict-empty, .dict-skeleton { padding: 12px 0; text-align: center; }
+/* 释义卡固定尺寸：空态/查询中/结果 都不改变高度 */
+.dict-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 244px;
+  max-height: 372px;
+  padding: 20px 20px 16px;
+}
+.dict-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #DCD6CA transparent;
+}
+.dict-body::-webkit-scrollbar { width: 4px; }
+.dict-body::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
+
+.dict-word { color: var(--brand); font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.dict-en { margin-top: 4px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+.dict-cn { margin-top: 10px; font-size: 14px; line-height: 1.7; color: var(--ink); }
+.dict-placeholder { padding-top: 6px; font-size: 13px; color: var(--ink-3); line-height: 1.9; }
+
+.dict-actions { flex: none; margin-top: 12px; }
+.dict-btn { padding: 8px 16px; font-size: 14px; }
 .quiz-card {
   flex: 1;
   min-height: 0;
