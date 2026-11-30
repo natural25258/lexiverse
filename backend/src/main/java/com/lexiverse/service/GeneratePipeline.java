@@ -105,7 +105,7 @@ public class GeneratePipeline {
     public record TargetWord(String text, String definition, Long wordId) {}
 
     /** 流水线输出（已通过硬校验与命中校验） */
-    private static class ParsedArticle {
+    static class ParsedArticle {
         String title;
         String passage;
         List<Question> questions = new ArrayList<>();
@@ -195,7 +195,7 @@ public class GeneratePipeline {
 
     // ---------- 渲染 ----------
 
-    private String renderWords(List<TargetWord> targets) {
+    String renderWords(List<TargetWord> targets) {
         StringBuilder sb = new StringBuilder();
         for (TargetWord t : targets) {
             sb.append("- ").append(t.text());
@@ -212,7 +212,7 @@ public class GeneratePipeline {
     private static final Pattern THINK = Pattern.compile("<think>.*?</think>", Pattern.DOTALL);
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z]+");
 
-    private ParsedArticle parseAndValidate(String raw, List<TargetWord> targets) {
+    ParsedArticle parseAndValidate(String raw, List<TargetWord> targets) {
         try {
             String s = raw == null ? "" : raw;
             s = THINK.matcher(s).replaceAll("");                    // 剥 <think>
@@ -285,7 +285,7 @@ public class GeneratePipeline {
         }
     }
 
-    private List<String> missedWords(ParsedArticle p) {
+    List<String> missedWords(ParsedArticle p) {
         List<String> missed = new ArrayList<>();
         for (ArticleWord aw : p.articleWords) {
             if (aw.getHit() == 0) missed.add(aw.getWordText());
@@ -294,7 +294,7 @@ public class GeneratePipeline {
     }
 
     /** [[标记]]后端注入（Q4）：把实际出现（含词形变化）的目标词形包上 [[词形]] */
-    private String injectMarks(String passage, List<TargetWord> targets) {
+    String injectMarks(String passage, List<TargetWord> targets) {
         Matcher m = TOKEN.matcher(passage);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
@@ -316,7 +316,7 @@ public class GeneratePipeline {
     }
 
     /** 首个命中词所在句（截 500 字，N1 之外的长度保护） */
-    private String firstSentenceOf(String passage, String token) {
+    String firstSentenceOf(String passage, String token) {
         for (String sent : passage.split("(?<=[.!?])\\s+")) {
             for (String w : sent.split("[^A-Za-z]+")) {
                 if (Stemmer.matches(token, w)) {
