@@ -44,7 +44,7 @@
       </aside>
 
       <!-- ===== 中栏：正文 ===== -->
-      <GlassCard class="article-card">
+      <GlassCard class="article-card" @scroll="updateActiveByScroll">
         <div class="article-head">
           <h1 class="article-title">{{ article.title }}</h1>
           <svg class="swash" width="220" height="10" viewBox="0 0 220 10" aria-hidden="true">
@@ -368,25 +368,23 @@ function onPassageClick(ev: MouseEvent) {
   if (g > readSentences.value) readSentences.value = g
 }
 
-/** 滚动时同步左栏高亮 */
+/** 文章列滚动时同步左栏高亮（页面本身不滚动） */
 function updateActiveByScroll() {
-  const els = Array.from(document.querySelectorAll('.para')) as HTMLElement[]
+  const sc = document.querySelector('.article-card') as HTMLElement | null
+  if (!sc) return
+  const els = Array.from(sc.querySelectorAll('.para')) as HTMLElement[]
   if (!els.length) return
 
-  const doc = document.documentElement
-  // 已经滚到页面底部 → 直接高亮最后一段
-  const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 8
-  if (atBottom) {
+  // 文章列滚到底 → 高亮最后一段
+  if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 10) {
     activePara.value = els.length - 1
     return
   }
 
-  // 以视口 35% 处作为“当前阅读线”
-  const line = window.scrollY + window.innerHeight * 0.35
+  const line = sc.scrollTop + sc.clientHeight * 0.35
   let idx = 0
   els.forEach((el, i) => {
-    const top = el.getBoundingClientRect().top + window.scrollY
-    if (top <= line) idx = i
+    if (el.offsetTop <= line) idx = i
   })
   activePara.value = idx
 }
@@ -508,7 +506,6 @@ async function loadArticle(id: number) {
 
 onMounted(() => {
   loadArticle(Number(route.params.id))
-  window.addEventListener('scroll', updateActiveByScroll, { passive: true })
 })
 
 /** 同路由文章互跳（换新文章实战）：组件复用不重新挂载，watch 参数重新加载 */
@@ -525,7 +522,6 @@ onUnmounted(() => {
   if (tickTimer) clearInterval(tickTimer)
   if (paraIO) { paraIO.disconnect(); paraIO = null }
   stopRegenPolling()
-  window.removeEventListener('scroll', updateActiveByScroll)
   // 离开阅读页清理实战状态（顶栏全局词典锁定依赖该状态）
   if (store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT') store.reset()
 })
@@ -806,22 +802,37 @@ async function batchReview() {
 <style scoped>
 .article-page { max-width: 1360px; }
 
-/* ---------- 三栏 ---------- */
-.layout {
-  display: grid;
-  grid-template-columns: 204px minmax(0, 1fr) 372px;
-  gap: 30px;
-  align-items: start;
-}
-
-/* 右栏上下分区：查词卡固定高度，题目占剩余空间并内部滚动 */
-.side {
-  position: sticky;
-  top: 92px;
-  height: calc(100vh - 112px);
+/* ---------- 应用式全高布局：只中间滚动 ---------- */
+.article-page {
+  height: calc(100vh - 64px);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  overflow: hidden;
+  padding: 18px 26px 22px;
+}
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 340px;
+  gap: 48px;
+  align-items: stretch;
+}
+
+/* 左栏固定，不随文章滚动 */
+.rail { position: static; }
+.rail-left { overflow-y: auto; }
+
+/* 右栏固定：查词卡定高，题目卡占余下并独立滚动 */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -871,7 +882,16 @@ async function batchReview() {
 .ring-hint { font-size: 11px; color: var(--ink-3); margin-top: 5px; opacity: .8; }
 
 /* ---------- 中栏 ---------- */
-.article-card { padding: 32px 38px 34px; }
+.article-card {
+  padding: 36px 42px 40px;
+  position: relative;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #DCD6CA transparent;
+}
+.article-card::-webkit-scrollbar { width: 5px; }
+.article-card::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
 .article-title { color: var(--ink); font-size: 25px; line-height: 1.35; margin: 0 0 4px; letter-spacing: -.01em; }
 
 /* 手绘下划线 */
@@ -1067,15 +1087,17 @@ async function batchReview() {
 }
 @media (prefers-reduced-motion: reduce) { .regen-pulse { animation: none; } }
 @media (max-width: 1280px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 352px; gap: 24px; }
+  .layout { grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; }
   .rail-left { display: none; }
 }
 @media (max-width: 992px) {
-  .layout { grid-template-columns: 1fr; }
-  .side { position: static; height: auto; overflow: visible; }
+  /* 窄屏回到自然文档流：整页滚动，右栏展开 */
+  .article-page { height: auto; overflow: visible; padding: 16px 14px 36px; }
+  .layout { grid-template-columns: 1fr; gap: 16px; }
+  .article-card { overflow: visible; padding: 24px 20px 26px; }
+  .side { overflow: visible; }
   .quiz-card { flex: none; }
   .quiz-scroll { overflow: visible; }
-  .article-card { padding: 24px 20px 26px; }
   .article-title { font-size: 21px; }
   .passage { font-size: 16px; }
 }
