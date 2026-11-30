@@ -1,7 +1,9 @@
-# ============================================================
+﻿# ============================================================
 # 词境 LexiVerse 本地一键启动
-# 用法：右键"使用 PowerShell 运行"，或双击 start.bat
+# 用法：右键“使用 PowerShell 运行”，或双击 start.bat
 # 配置：项目根目录下的 .env（参考 .env.example）
+# 注意：本文件必须保存为 UTF-8 with BOM，否则 Windows PowerShell 5.1
+#       会按 ANSI 读取中文注释，导致语法解析失败。
 # ============================================================
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
@@ -27,20 +29,14 @@ function Read-DotEnv([string]$path) {
     return $map
 }
 
-if (-not (Test-Path $EnvFile)) {
-    Write-Host "[提示] 未找到 $EnvFile" -ForegroundColor Yellow
-    Write-Host "       请复制 .env.example 为 .env 并填写后再启动。" -ForegroundColor Yellow
-}
-
 $envMap = Read-DotEnv $EnvFile
 foreach ($k in $envMap.Keys) {
     [Environment]::SetEnvironmentVariable($k, $envMap[$k], "Process")
 }
 
 if (-not $envMap["DEEPSEEK_API_KEY"] -and -not $env:DEEPSEEK_API_KEY) {
-    Write-Host "[警告] 未配置 DEEPSEEK_API_KEY，【生成文章】不可用，其余功能正常。" -ForegroundColor Yellow
-    $ans = Read-Host "       是否仍继续启动？(y/n)"
-    if ($ans -ne 'y') { exit 1 }
+    Write-Host "[提示] 未配置 DEEPSEEK_API_KEY，【生成文章】不可用，其余功能正常。" -ForegroundColor Yellow
+    Write-Host "       复制 .env.example 为 .env 并填写后即可生成。" -ForegroundColor Yellow
 }
 
 # ---------- 2. 检查 MySQL ----------
@@ -48,21 +44,26 @@ $Svc = Get-Service -Name "MySQL80" -ErrorAction SilentlyContinue
 if ($Svc) {
     if ($Svc.Status -ne 'Running') {
         Write-Host "[MySQL] 服务未运行，尝试启动..." -ForegroundColor Yellow
-        try { Start-Service MySQL80 -ErrorAction Stop; Write-Host "[MySQL] 已启动" -ForegroundColor Green }
-        catch {
-            Write-Host "[MySQL] 自动启动失败（需要管理员权限）。请手动启动 MySQL80 服务。" -ForegroundColor Red
-            pause; exit 1
+        try {
+            Start-Service MySQL80 -ErrorAction Stop
+            Write-Host "[MySQL] 已启动" -ForegroundColor Green
+        } catch {
+            Write-Host "[MySQL] 自动启动失败（需要管理员权限），请手动启动 MySQL80 服务" -ForegroundColor Red
+            Read-Host "按回车退出"
+            exit 1
         }
-    } else { Write-Host "[MySQL] 运行中" -ForegroundColor Green }
+    } else {
+        Write-Host "[MySQL] 运行中" -ForegroundColor Green
+    }
 } else {
     Write-Host "[MySQL] 未找到 MySQL80 服务，请确认 MySQL 已安装" -ForegroundColor Red
-    pause; exit 1
+    Read-Host "按回车退出"
+    exit 1
 }
 
 # ---------- 3. 后端（9000） ----------
 if (-not (Get-NetTCPConnection -LocalPort 9000 -State Listen -ErrorAction SilentlyContinue)) {
     Write-Host "[后端] 启动中（首次编译约 30~60 秒）..." -ForegroundColor Yellow
-    # 子进程继承当前进程的环境变量，API Key 不会出现在命令行里
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$Root\backend'; .\mvnw.cmd spring-boot:run" -WindowStyle Minimized
 
     $ok = $false
@@ -97,4 +98,4 @@ if (-not (Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction Silent
 Write-Host ""
 Write-Host "全部就绪，正在打开浏览器..." -ForegroundColor Cyan
 Start-Process "http://localhost:5173"
-Write-Host "关闭服务：运行 stop.ps1（或直接关掉两个最小化的窗口）"
+Read-Host "按回车关闭本窗口（服务继续在后台运行）"
