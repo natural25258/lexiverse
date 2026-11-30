@@ -197,6 +197,20 @@ button:not(:disabled):active,
   box-shadow: 0 6px 18px rgba(31, 111, 92, .22);
   transition: all .22s var(--ease);
 }
+/* 光泽扫过 */
+.btn-cta::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+}
+.btn-cta:hover::before { animation: cta-sweep .8s var(--ease); }
+@keyframes cta-sweep { to { left: 130%; } }
 .btn-cta:hover {
   background: #1A5F4E;
   transform: translateY(-1px);

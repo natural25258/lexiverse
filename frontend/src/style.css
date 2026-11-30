@@ -27,6 +27,10 @@
   border-bottom: 1px solid transparent;
   transition: border-color .3s var(--ease), box-shadow .3s var(--ease);
 }
+.topbar.scrolled {
+  border-bottom-color: var(--line);
+  box-shadow: 0 4px 20px rgba(28, 28, 30, .04);
+}
 .topbar-inner {
   max-width: 1160px;
   margin: 0 auto;

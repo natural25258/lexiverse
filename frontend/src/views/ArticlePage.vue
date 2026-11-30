@@ -1,26 +1,14 @@
 <template>
   <div class="page article-page">
-    <!-- 顶栏：模式切换 / 计时器 / 进度 -->
+    <!-- 顶栏：只放返回与实战中的计时/交卷 -->
     <div class="flex-between mb-16">
       <div class="flex gap-12">
         <el-button text @click="$router.back()">← 返回</el-button>
-        <el-tag v-if="store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT'"
-          type="warning" effect="dark" round>实战模式</el-tag>
-        <el-tag v-else effect="plain" round>{{ reviewMode ? '复盘' : '训练模式' }}</el-tag>
       </div>
-      <div class="flex gap-12">
-        <!-- P1：实战进行中隐藏切换按钮 -->
-        <template v-if="store.mode === 'EXAM_RUNNING'">
-          <span class="timer" :class="{ danger: overtimeWarn }">{{ timerText }}</span>
-          <span class="sub-text">已答 {{ store.answeredCount }}/{{ questions.length }}</span>
-          <button class="btn-cta" @click="confirmSubmit">交卷</button>
-        </template>
-        <template v-else-if="!reviewMode">
-          <button class="btn-cta" @click="examChoiceVisible = true">开始实战</button>
-        </template>
-        <template v-else>
-          <button class="btn-cta" @click="backToPractice">切回训练模式</button>
-        </template>
+      <div v-if="examRunning" class="flex gap-12">
+        <span class="timer" :class="{ danger: overtimeWarn }">{{ timerText }}</span>
+        <span class="sub-text">已答 {{ store.answeredCount }}/{{ questions.length }}</span>
+        <button class="btn-cta" @click="confirmSubmit">交卷</button>
       </div>
     </div>
 
@@ -68,7 +56,11 @@
           </p>
 
           <div class="toolbar">
-            <span class="tb-label">{{ reviewMode ? '复盘' : '训练' }}</span>
+            <button class="chip" :class="{ on: !examRunning && !reviewMode }"
+              :disabled="examRunning" @click="backToPractice">训练</button>
+            <button class="chip" :class="{ on: examRunning || reviewMode }"
+              :disabled="examRunning" @click="openExam">实战</button>
+            <span class="tb-gap"></span>
             <label class="switch" :class="{ disabled: !hasTranslation }"
               :title="hasTranslation ? '显示/隐藏中文对照' : '本篇暂无中文对照'">
               <input type="checkbox" v-model="zhOn" :disabled="!hasTranslation" />
@@ -426,6 +418,9 @@ function observeParas() {
 }
 
 const reviewMode = computed(() => store.mode === 'REVIEW')
+const examRunning = computed(
+  () => store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT'
+)
 const overtimeWarn = computed(() => store.overtime)
 const reviewScore = computed(() => store.lastResult?.score ?? lastAttempt.value?.score ?? 0)
 const reviewDuration = computed(() => {
@@ -536,6 +531,11 @@ onUnmounted(() => {
 })
 
 /* ---------- 实战方式二选一（2026-09-13 修订：练习效应） ---------- */
+function openExam() {
+  if (examRunning.value) return
+  examChoiceVisible.value = true
+}
+
 function chooseSameArticle() {
   examChoiceVisible.value = false
   store.mode = 'EXAM_READY'
@@ -810,20 +810,20 @@ async function batchReview() {
 .layout {
   display: grid;
   grid-template-columns: 204px minmax(0, 1fr) 372px;
-  grid-template-areas:
-    "nav article tools"
-    "nav quiz    tools";
-  column-gap: 30px;
-  row-gap: 20px;
+  gap: 30px;
   align-items: start;
 }
-.rail-left { grid-area: nav; }
-.article-card { grid-area: article; }
 
-/* .side 只作逻辑容器：display:contents 让子卡片直接参与父网格 */
-.side { display: contents; }
-.dict-card { grid-area: tools; }
-.quiz-card { grid-area: quiz; }
+/* 右栏上下分区：查词卡固定高度，题目占剩余空间并内部滚动 */
+.side {
+  position: sticky;
+  top: 92px;
+  height: calc(100vh - 112px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+}
 
 /* ---------- 左栏 ---------- */
 .rail { position: sticky; top: 92px; }
@@ -896,7 +896,27 @@ async function batchReview() {
   border: 1px solid var(--line-soft);
   border-radius: 14px;
 }
-.tb-label { font-size: 13px; color: var(--ink-2); margin-right: auto; }
+.tb-gap { flex: 1; }
+
+.chip {
+  font-size: 13px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.chip:hover { background: #fff; box-shadow: var(--shadow-1); }
+.chip.on {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(31, 111, 92, .2);
+}
+.chip:disabled { opacity: .5; cursor: not-allowed; }
 
 .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
 .switch input { display: none; }
@@ -989,18 +1009,29 @@ async function batchReview() {
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: var(--amber-warn); border-radius: 10px; padding: 8px 14px; font-size: 13px; margin-bottom: 12px;
 }
-/* 释义卡固定在右侧工具列，不再压住题目（题目已在中栏） */
-.dict-card {
-  padding: 20px;
-  position: sticky;
-  top: 92px;
-}
+/* 释义卡固定在上方，不参与滚动 */
+.dict-card { flex: none; padding: 20px; }
 .dict-word { color: var(--brand); font-size: 20px; font-weight: 700; }
 .dict-en { margin-top: 8px; font-size: 13px; }
 .dict-cn { margin-top: 6px; color: var(--text-primary); line-height: 1.6; }
 .dict-empty, .dict-skeleton { padding: 12px 0; text-align: center; }
-.quiz-card { padding: 20px 24px; }
-.quiz-scroll { max-height: none; overflow: visible; }
+.quiz-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+}
+.quiz-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #DCD6CA transparent;
+}
+.quiz-scroll::-webkit-scrollbar { width: 4px; }
+.quiz-scroll::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
 .q-title { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
 .fold {
   color: var(--brand); padding: 10px; text-align: center; cursor: pointer;
@@ -1036,20 +1067,14 @@ async function batchReview() {
 }
 @media (prefers-reduced-motion: reduce) { .regen-pulse { animation: none; } }
 @media (max-width: 1280px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr) 352px;
-    grid-template-areas: "article tools" "quiz tools";
-    column-gap: 24px;
-  }
+  .layout { grid-template-columns: minmax(0, 1fr) 352px; gap: 24px; }
   .rail-left { display: none; }
 }
 @media (max-width: 992px) {
-  .layout {
-    grid-template-columns: 1fr;
-    grid-template-areas: "article" "quiz" "tools";
-    row-gap: 16px;
-  }
-  .dict-card { position: static; }
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; overflow: visible; }
+  .quiz-card { flex: none; }
+  .quiz-scroll { overflow: visible; }
   .article-card { padding: 24px 20px 26px; }
   .article-title { font-size: 21px; }
   .passage { font-size: 16px; }

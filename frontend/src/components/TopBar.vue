@@ -1,5 +1,5 @@
 <template>
-  <header class="topbar">
+  <header class="topbar" :class="{ scrolled }">
     <div class="topbar-inner">
       <!-- 左：品牌 + 主功能导航 -->
       <div class="brand-nav">
@@ -98,7 +98,12 @@ const searching = ref(false)
 const dictResult = ref<any>(null)
 const searchInputRef = ref<HTMLInputElement>()
 const boxRef = ref<HTMLElement>()
+const scrolled = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+function onScroll() {
+  scrolled.value = window.scrollY > 8
+}
 
 /** 300ms 防抖查询（与阅读页点词同节奏） */
 function onInput() {
@@ -156,10 +161,13 @@ watch(examLocked, (v) => { if (v) panelVisible.value = false })
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('click', onDocClick)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('click', onDocClick)
+  window.removeEventListener('scroll', onScroll)
   if (searchTimer) clearTimeout(searchTimer)
 })
 
