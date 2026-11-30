@@ -61,7 +61,7 @@
           </svg>
 
           <div class="toolbar">
-            <span class="tb-label">{{ reviewMode ? '复盘模式' : '训练模式' }}</span>
+            <span class="tb-label">{{ modeLabel }}</span>
             <button class="chip" :class="{ on: !examRunning && !reviewMode }"
               :disabled="examRunning" @click="backToPractice">训练</button>
             <button class="chip" :class="{ on: examRunning || reviewMode }"
@@ -438,6 +438,17 @@ const reviewMode = computed(() => store.mode === 'REVIEW')
 const examRunning = computed(
   () => store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT'
 )
+
+/** 工具条左侧的当前模式文案（与右侧胶囊状态保持一致） */
+const modeLabel = computed(() => {
+  switch (store.mode) {
+    case 'EXAM_READY': return '实战准备'
+    case 'EXAM_RUNNING': return '实战中'
+    case 'EXAM_SUBMIT': return '判分中'
+    case 'REVIEW': return '复盘模式'
+    default: return '训练模式'
+  }
+})
 const overtimeWarn = computed(() => store.overtime)
 const reviewScore = computed(() => store.lastResult?.score ?? lastAttempt.value?.score ?? 0)
 const reviewDuration = computed(() => {
