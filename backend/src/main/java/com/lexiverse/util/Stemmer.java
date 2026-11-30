@@ -31,9 +31,14 @@ public final class Stemmer {
         if (t.endsWith("ies") && t.length() > 4) {
             return t.substring(0, t.length() - 3) + "y";
         }
-        // (非 ss 的) es → 去 es（boxes → box）
+        // es → 去 es（仅限 s/x/z/h 之后：boxes→box, watches→watch）
+        // 其余情况只去 s（advocates→advocate，而不是 advocat）
         if (t.endsWith("es") && !t.endsWith("ss") && t.length() > 3) {
-            return maybeTrimDouble(t.substring(0, t.length() - 2));
+            char beforeEs = t.charAt(t.length() - 3);
+            if (beforeEs == 's' || beforeEs == 'x' || beforeEs == 'z' || beforeEs == 'h') {
+                return maybeTrimDouble(t.substring(0, t.length() - 2));
+            }
+            return t.substring(0, t.length() - 1);
         }
         // (非 ss 的) s → 去 s（advocates → advocate）
         if (t.endsWith("s") && !t.endsWith("ss") && t.length() > 2) {
