@@ -28,31 +28,75 @@
     <div v-if="overtimeWarn" class="overtime-tip">时间已到，可继续完成作答（不会强制收卷）</div>
 
     <div class="layout">
-      <!-- 文章正文 -->
+      <!-- ===== 左栏：导航 + 阅读进度 ===== -->
+      <aside class="rail rail-left">
+        <div class="rail-title">本篇导航</div>
+        <ul class="toc">
+          <li v-for="(p, i) in paragraphs" :key="i" :class="{ on: activePara === i }">
+            <button @click="jumpTo(i)">
+              <span class="num">{{ String(i + 1).padStart(2, '0') }}</span>
+              <span class="t">{{ paraLabel(p) }}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="ring-wrap">
+          <div class="ring">
+            <svg width="76" height="76">
+              <circle class="bg" cx="38" cy="38" r="32" fill="none" stroke-width="6" />
+              <circle class="fg" cx="38" cy="38" r="32" fill="none" stroke-width="6"
+                :stroke-dasharray="201"
+                :stroke-dashoffset="201 - 201 * progressPct / 100" />
+            </svg>
+            <div class="pct">{{ progressPct }}%</div>
+          </div>
+          <div class="ring-cap">已读 {{ readSentences }} / {{ totalSent }} 句</div>
+          <div v-if="!readSentences" class="ring-hint">点击单词开始记录</div>
+        </div>
+      </aside>
+
+      <!-- ===== 中栏：正文 ===== -->
       <GlassCard class="article-card">
-        <div class="scroll-area article-scroll">
+        <div class="article-head">
           <h1 class="article-title">{{ article.title }}</h1>
           <p class="meta sub-text">
             {{ article.wordCount }} 词 · {{ article.difficulty }} ·
             {{ article.source === 'EXPLORE' ? '探索' : '选词生成' }}
           </p>
-          <!-- 复盘模式：原文默认折叠（R3），点定位句展开 -->
-          <div v-if="reviewMode && !showPassage" class="fold clickable" @click="showPassage = true">
-            展开原文 ▾
+
+          <div class="toolbar">
+            <span class="tb-label">{{ reviewMode ? '复盘' : '训练' }}</span>
+            <label class="switch" :class="{ disabled: !hasTranslation }"
+              :title="hasTranslation ? '显示/隐藏中文对照' : '本篇暂无中文对照'">
+              <input type="checkbox" v-model="zhOn" :disabled="!hasTranslation" />
+              <span class="track"></span>
+              <span class="txt">中文对照</span>
+            </label>
           </div>
-          <div v-show="!reviewMode || showPassage" ref="passageRef" class="passage"
-            @click="onWordClick">
-            <span v-for="(seg, i) in segments" :key="i" :class="{ 'seg-target': seg.target }">
-              <template v-if="seg.target">
-                <span v-for="(tk, j) in seg.tokens" :key="j" class="target-word">{{ tk }}</span>
-              </template>
-              <template v-else>{{ seg.text }}</template>
-            </span>
+        </div>
+
+        <!-- 复盘模式：原文默认折叠（R3），点定位句展开 -->
+        <div v-if="reviewMode && !showPassage" class="fold clickable" @click="showPassage = true">
+          展开原文 ▾
+        </div>
+
+        <div v-show="!reviewMode || showPassage" ref="passageRef" class="passage"
+          @click="onPassageClick">
+          <div v-for="(p, i) in paragraphs" :key="i" class="para" :data-pi="i">
+            <p class="para-en">
+              <span v-for="(seg, j) in p" :key="j" :class="{ 'seg-target': seg.target }">
+                <template v-if="seg.target">
+                  <span v-for="(tk, k) in seg.tokens" :key="k" class="target-word">{{ tk }}</span>
+                </template>
+                <template v-else>{{ seg.text }}</template>
+              </span>
+            </p>
+            <div v-if="zhOn && translationAt(i)" class="zh">{{ translationAt(i) }}</div>
           </div>
         </div>
       </GlassCard>
 
-      <!-- 右侧：训练=释义小窗；实战=答题区 -->
+      <!-- ===== 右栏：释义 / 答题 ===== -->
       <div class="side">
         <!-- 释义小窗（训练/复盘可用，实战锁定 DD-二 2） -->
         <GlassCard v-if="store.mode === 'PRACTICE' || reviewMode" class="dict-card">
@@ -192,21 +236,154 @@ let regenTimer: ReturnType<typeof setInterval> | null = null
 let dictTimer: ReturnType<typeof setTimeout> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
 
-/** [[word]] 标记解析为段落 segments */
-const segments = computed(() => {
-  const content: string = article.value.content || ''
-  const out: { target: boolean; text?: string; tokens?: string[] }[] = []
+/** [[word]] 标记解析为 segments */
+type Seg = { target: boolean; text?: string; tokens?: string[] }
+
+function parseSegments(text: string): Seg[] {
+  const out: Seg[] = []
   const re = /\[\[([^\]]+)\]\]/g
   let last = 0
   let m: RegExpExecArray | null
-  while ((m = re.exec(content))) {
-    if (m.index > last) out.push({ target: false, text: content.slice(last, m.index) })
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push({ target: false, text: text.slice(last, m.index) })
     out.push({ target: true, tokens: m[1].split(/(\s+)/) })
     last = m.index + m[0].length
   }
-  if (last < content.length) out.push({ target: false, text: content.slice(last) })
+  if (last < text.length) out.push({ target: false, text: text.slice(last) })
+  return out
+}
+
+/** 按空行切段，每段单独解析 */
+const paragraphs = computed<Seg[][]>(() => {
+  const content: string = article.value.content || ''
+  if (!content.trim()) return []
+  return content.split(/\n{2,}/).map(parseSegments)
+})
+
+/* ---------- 阅读进度：点击触发，按句子推进 ---------- */
+const paraTexts = computed<string[]>(() =>
+  (article.value.content || '').split(/\n{2,}/).map((t: string) => t.replace(/\[\[|\]\]/g, ''))
+)
+
+/** 句子边界（字符偏移） */
+function sentenceBounds(text: string): number[] {
+  const out: number[] = []
+  let acc = 0
+  text.replace(/[^.!?]+[.!?]*\s*/g, (m) => {
+    acc += m.length
+    out.push(acc)
+    return m
+  })
+  if (!out.length) out.push(text.length)
+  return out
+}
+
+const sentCounts = computed<number[]>(() => paraTexts.value.map((t: string) => sentenceBounds(t).length))
+const totalSent = computed(() => sentCounts.value.reduce((a: number, b: number) => a + b, 0))
+
+/** 每段第一句在全文中的序号偏移 */
+const sentPrefix = computed<number[]>(() => {
+  const out: number[] = []
+  let run = 0
+  sentCounts.value.forEach((c: number) => {
+    out.push(run)
+    run += c
+  })
   return out
 })
+
+const activePara = ref(0)
+const readSentences = ref(0)
+const progressPct = computed(() =>
+  totalSent.value ? Math.round((readSentences.value / totalSent.value) * 100) : 0
+)
+
+/** 中文对照（后端下发 translations 后自动可用） */
+const hasTranslation = computed(
+  () => Array.isArray(article.value.translations) && article.value.translations.length > 0
+)
+const zhOn = ref(false)
+
+function translationAt(i: number): string {
+  const t = article.value.translations
+  return Array.isArray(t) && t[i] ? String(t[i]) : ''
+}
+
+function paraLabel(p: Seg[]): string {
+  const text = p
+    .map((s) => (s.target ? (s.tokens || []).join('') : s.text || ''))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length > 24 ? text.slice(0, 24) + '…' : text
+}
+
+function jumpTo(i: number) {
+  const el = document.querySelector(`.para[data-pi="${i}"]`) as HTMLElement | null
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    activePara.value = i
+  }
+}
+
+/** 光标位置（取词与进度共用） */
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  const doc = document as any
+  if (typeof doc.caretRangeFromPoint === 'function') {
+    const r = doc.caretRangeFromPoint(x, y)
+    if (r) return { node: r.startContainer, offset: r.startOffset }
+  } else if (typeof doc.caretPositionFromPoint === 'function') {
+    const p = doc.caretPositionFromPoint(x, y)
+    if (p) return { node: p.offsetNode, offset: p.offset }
+  }
+  return null
+}
+
+/** 点击：查词 + 记录所在句子 */
+function onPassageClick(ev: MouseEvent) {
+  onWordClick(ev)
+
+  const pos = caretAt(ev.clientX, ev.clientY)
+  if (!pos) return
+  const el = pos.node.nodeType === Node.TEXT_NODE
+    ? (pos.node.parentElement as HTMLElement | null)
+    : (pos.node as HTMLElement | null)
+  const paraEl = el?.closest('.para') as HTMLElement | null
+  if (!paraEl) return
+
+  const pi = Number(paraEl.dataset.pi)
+  if (Number.isNaN(pi)) return
+  activePara.value = pi
+
+  const p = paraEl.querySelector('p')
+  if (!p) return
+  const r = document.createRange()
+  r.setStart(p, 0)
+  try {
+    r.setEnd(pos.node, pos.offset)
+  } catch {
+    return
+  }
+  const off = r.toString().length
+  const bounds = sentenceBounds(paraTexts.value[pi] || '')
+  let si = bounds.findIndex((b) => off < b)
+  if (si < 0) si = bounds.length - 1
+
+  const g = (sentPrefix.value[pi] || 0) + si + 1
+  if (g > readSentences.value) readSentences.value = g
+}
+
+/** 滚动时同步左栏高亮 */
+function updateActiveByScroll() {
+  const els = document.querySelectorAll('.para')
+  if (!els.length) return
+  const y = window.scrollY + 200
+  let idx = 0
+  els.forEach((el, i) => {
+    if ((el as HTMLElement).getBoundingClientRect().top + window.scrollY <= y) idx = i
+  })
+  activePara.value = idx
+}
 
 const reviewMode = computed(() => store.mode === 'REVIEW')
 const overtimeWarn = computed(() => store.overtime)
@@ -251,6 +428,9 @@ const examReadyVisible = computed({
 
 async function loadArticle(id: number) {
   store.reset()
+  readSentences.value = 0
+  activePara.value = 0
+  zhOn.value = false
   try {
     // mode=PRACTICE：后端返回答案（训练即时判分 P3 + 复盘恢复共用）
     const data: any = await articleApi.detail(id, 'PRACTICE')
@@ -286,7 +466,10 @@ async function loadArticle(id: number) {
   }
 }
 
-onMounted(() => loadArticle(Number(route.params.id)))
+onMounted(() => {
+  loadArticle(Number(route.params.id))
+  window.addEventListener('scroll', updateActiveByScroll, { passive: true })
+})
 
 /** 同路由文章互跳（换新文章实战）：组件复用不重新挂载，watch 参数重新加载 */
 watch(() => route.params.id, (nid) => {
@@ -301,6 +484,7 @@ watch(() => route.params.id, (nid) => {
 onUnmounted(() => {
   if (tickTimer) clearInterval(tickTimer)
   stopRegenPolling()
+  window.removeEventListener('scroll', updateActiveByScroll)
   // 离开阅读页清理实战状态（顶栏全局词典锁定依赖该状态）
   if (store.mode === 'EXAM_RUNNING' || store.mode === 'EXAM_SUBMIT') store.reset()
 })
@@ -574,16 +758,112 @@ async function batchReview() {
 </script>
 
 <style scoped>
-.article-page { max-width: 1280px; }
-.layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; align-items: start; }
-.article-card { padding: 28px 32px; }
-.article-title { color: var(--ink); font-size: 22px; margin: 0 0 6px; }
-.article-scroll { max-height: calc(100vh - 190px); }
-.passage {
-  color: var(--text-article); font-size: 16px; line-height: 2;
-  white-space: pre-wrap; margin-top: 12px;
+.article-page { max-width: 1360px; }
+
+/* ---------- 三栏 ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr) 372px;
+  gap: 30px;
+  align-items: start;
 }
+
+/* ---------- 左栏 ---------- */
+.rail { position: sticky; top: 92px; }
+.rail-title {
+  font-size: 12px; color: var(--ink-3); letter-spacing: .08em;
+  margin-bottom: 12px; padding-left: 2px;
+}
+.toc { list-style: none; margin: 0; padding: 0; }
+.toc li { margin-bottom: 2px; }
+.toc button {
+  width: 100%; display: flex; gap: 9px; align-items: baseline;
+  text-align: left; border: none; background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 13px; color: var(--ink-3);
+  padding: 8px 11px; border-radius: 10px; line-height: 1.45;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+.toc button:hover { background: rgba(255, 255, 255, .75); color: var(--ink-2); }
+.toc li.on button {
+  background: #fff; color: var(--ink); font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+.toc .num { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.toc li.on .num { color: var(--brand); }
+.toc .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ring-wrap {
+  margin-top: 24px; padding: 18px 14px 14px;
+  background: rgba(255, 255, 255, .6);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+.ring { position: relative; width: 76px; height: 76px; margin: 0 auto 10px; }
+.ring svg { transform: rotate(-90deg); }
+.ring .bg { stroke: var(--line-soft); }
+.ring .fg {
+  stroke: var(--brand-2); stroke-linecap: round;
+  transition: stroke-dashoffset .35s var(--ease);
+}
+.ring .pct {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 17px; font-weight: 700; color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.ring-cap { font-size: 12px; color: var(--ink-3); }
+.ring-hint { font-size: 11px; color: var(--ink-3); margin-top: 5px; opacity: .8; }
+
+/* ---------- 中栏 ---------- */
+.article-card { padding: 32px 38px 34px; }
+.article-title { color: var(--ink); font-size: 25px; line-height: 1.35; margin: 0 0 6px; letter-spacing: -.01em; }
+.article-head .meta { margin: 0 0 18px; }
+
+.toolbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 12px; margin-bottom: 24px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+}
+.tb-label { font-size: 13px; color: var(--ink-2); margin-right: auto; }
+
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.switch input { display: none; }
+.switch .track {
+  width: 40px; height: 23px; border-radius: 999px; background: #DED8CC;
+  position: relative; transition: background .24s var(--ease);
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 17px; height: 17px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  transition: transform .24s var(--spring);
+}
+.switch input:checked + .track { background: var(--brand); }
+.switch input:checked + .track::after { transform: translateX(17px); }
+.switch .txt { font-size: 13px; color: var(--ink-2); }
+.switch.disabled { opacity: .45; cursor: not-allowed; }
+
+.passage {
+  color: var(--text-article); font-size: 17px; line-height: 1.95;
+  margin-top: 4px;
+}
+.para { margin-bottom: 26px; }
+.para:last-child { margin-bottom: 0; }
+.para-en { margin: 0; }
 .seg-target .target-word { margin: 0 1px; }
+
+/* 中文对照：可读但不抢主体 */
+.zh {
+  margin-top: 10px; padding-left: 13px;
+  border-left: 2px solid #E6DCCB;
+  font-size: 14px; line-height: 1.9; color: var(--ink-3);
+  animation: zh-in .3s var(--ease) both;
+}
+@keyframes zh-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
 .timer { font-size: 20px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .timer.danger { color: var(--red-wrong); }
 .overtime-tip {
@@ -633,8 +913,15 @@ async function batchReview() {
   50% { opacity: 1; transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) { .regen-pulse { animation: none; } }
+@media (max-width: 1280px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 352px; gap: 24px; }
+  .rail-left { display: none; }
+}
 @media (max-width: 992px) {
   .layout { grid-template-columns: 1fr; }
   .dict-card { position: static; order: -1; }  /* 移动端小窗置顶（简化处理底部抽屉） */
+  .article-card { padding: 24px 20px 26px; }
+  .article-title { font-size: 21px; }
+  .passage { font-size: 16px; }
 }
 </style>

@@ -238,8 +238,13 @@ function sourceText(s: string) {
 .table-wrap { max-height: calc(100vh - 300px); }
 .word-table { width: 100%; border-collapse: collapse; }
 .word-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
   text-align: left; color: var(--text-secondary); font-weight: 500;
   font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft);
+  box-shadow: 0 1px 0 var(--line-soft);
 }
 .word-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-soft); }
 .word-text { color: var(--brand); font-weight: 600; }
