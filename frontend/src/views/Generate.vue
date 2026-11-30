@@ -39,7 +39,7 @@
       </GlassCard>
 
       <!-- ② 探索模式 -->
-      <GlassCard>
+      <GlassCard class="explore-card">
         <h3 class="card-title">探索模式</h3>
         <p class="sub-text">没有生词也能学：从词库随机抽词生成文章</p>
         <div class="mt-16 form-col">
@@ -62,7 +62,7 @@
             <el-button size="small" text type="primary" @click="uploadVisible = true">上传 / 更新</el-button>
           </div>
         </div>
-        <button class="btn-cta full mt-16" :disabled="!canGen || !!genStore.activeTaskId" @click="startExplore">
+        <button class="btn-cta full mt-16 push-bottom" :disabled="!canGen || !!genStore.activeTaskId" @click="startExplore">
           {{ genStore.activeTaskId ? '生成中…' : '探索生成 ➤' }}
         </button>
       </GlassCard>
@@ -273,13 +273,15 @@ function shortTime(s: string) {
 </script>
 
 <style scoped>
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.pick-card { padding: 20px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+.pick-card { padding: 22px; display: flex; flex-direction: column; }
+.explore-card { padding: 22px; display: flex; flex-direction: column; }
+.push-bottom { margin-top: auto; }
 .card-title { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
 .word-pick { max-height: 300px; display: flex; flex-direction: column; gap: 4px; }
 .pick-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
 .pick-row:hover { background: var(--surface-soft); }
-.pick-row.checked { background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3); }
+.pick-row.checked { background: var(--brand-soft); border: 1px solid #CFE5DA; }
 .pick-row.disabled { opacity: 0.35; cursor: not-allowed; }
 .pw { color: var(--text-primary); font-weight: 500; min-width: 110px; }
 .pd { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

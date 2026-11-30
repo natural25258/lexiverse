@@ -1,9 +1,18 @@
 <template>
   <header class="topbar">
     <div class="topbar-inner">
-      <span class="logo" @click="$router.push('/')">词境 LexiVerse</span>
+      <!-- 左：品牌 + 主功能导航 -->
+      <div class="brand-nav">
+        <span class="logo" @click="$router.push('/')">词境 LexiVerse</span>
+        <nav v-if="auth.isLoggedIn" class="main-nav">
+          <router-link v-for="n in navs" :key="n.path" :to="n.path"
+            class="nav-item" :class="{ on: isActive(n.path) }">
+            {{ n.label }}
+          </router-link>
+        </nav>
+      </div>
 
-      <!-- 全局词典搜索（2026-09-13 新增；实战中锁定） -->
+      <!-- 中：全局词典搜索（实战中锁定） -->
       <div v-if="auth.isLoggedIn" ref="boxRef" class="search-box" :class="{ locked: examLocked }">
         <el-icon class="search-ico"><Search /></el-icon>
         <input ref="searchInputRef" v-model="q" :disabled="examLocked"
@@ -27,18 +36,18 @@
         </div>
       </div>
 
+      <!-- 右：账号（只放账号相关操作） -->
       <el-dropdown v-if="auth.isLoggedIn" class="user-area" @command="onCommand">
         <span class="user-chip clickable">
+          <span class="avatar">{{ initial }}</span>
           {{ auth.nickname || auth.username }}
           <el-icon><ArrowDown /></el-icon>
         </span>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item command="/">仪表盘</el-dropdown-item>
-            <el-dropdown-item command="/words">生词本</el-dropdown-item>
-            <el-dropdown-item command="/generate">生成中心</el-dropdown-item>
-            <el-dropdown-item command="/history">阅读记录</el-dropdown-item>
-            <el-dropdown-item divided command="logout">登出</el-dropdown-item>
+            <el-dropdown-item command="logout">
+              <el-icon><SwitchButton /></el-icon>退出登录
+            </el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -48,7 +57,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 import { useArticleStore } from '../stores/article'
@@ -56,8 +65,27 @@ import { wordApi } from '../api'
 import { errMsg } from '../api/http'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const articleStore = useArticleStore()
+
+/** 顶栏主导航（账号相关不在这里） */
+const navs = [
+  { path: '/', label: '仪表盘' },
+  { path: '/words', label: '生词本' },
+  { path: '/generate', label: '生成中心' },
+  { path: '/history', label: '阅读记录' },
+]
+
+function isActive(path: string) {
+  if (path === '/') return route.path === '/'
+  return route.path.startsWith(path)
+}
+
+const initial = computed(() => {
+  const n = auth.nickname || auth.username || '?'
+  return n.slice(0, 1).toUpperCase()
+})
 
 /** 实战中锁定搜索（阅读页离开时自动复位） */
 const examLocked = computed(() =>
@@ -139,14 +167,40 @@ function onCommand(cmd: string) {
   if (cmd === 'logout') {
     auth.logout()
     router.push('/login')
-  } else {
-    router.push(cmd)
   }
 }
 </script>
 
 <style scoped>
-/* 搜索框居中：网格三格布局在 style.css 里定义 */
+/* ---------- 左：品牌 + 导航 ---------- */
+.brand-nav {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  min-width: 0;
+}
+
+.main-nav { display: flex; align-items: center; gap: 4px; }
+
+.nav-item {
+  position: relative;
+  font-size: 14px;
+  color: var(--ink-3);
+  text-decoration: none;
+  padding: 7px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: color .2s var(--ease), background .2s var(--ease);
+}
+.nav-item:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+.nav-item.on {
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+
+/* ---------- 中：搜索 ---------- */
 .search-box {
   position: relative;
   justify-self: center;
@@ -176,7 +230,7 @@ function onCommand(cmd: string) {
   outline: none;
   color: var(--ink);
   font-size: 13px;
-  width: 200px;
+  width: 190px;
   font-family: inherit;
 }
 .search-box input::placeholder { color: var(--ink-3); }
@@ -208,6 +262,7 @@ function onCommand(cmd: string) {
 .pad-top { margin-top: 14px; }
 .mini { padding: 7px 16px; font-size: 13px; }
 
+/* ---------- 右：账号 ---------- */
 .user-area { justify-self: end; }
 
 .user-chip {
@@ -215,17 +270,31 @@ function onCommand(cmd: string) {
   font-size: 14px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
+  gap: 7px;
+  padding: 5px 12px 5px 5px;
   border-radius: 999px;
   cursor: pointer;
   transition: background .2s var(--ease), color .2s var(--ease);
 }
-.user-chip:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, .75);
-}
+.user-chip:hover { color: var(--ink); background: rgba(255, 255, 255, .8); }
 
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform .3s var(--spring);
+}
+.user-chip:hover .avatar { transform: scale(1.08) rotate(-4deg); }
+
+@media (max-width: 1024px) {
+  .main-nav { display: none; }
+}
 @media (max-width: 768px) {
   .search-box input { width: 120px; }
   .search-panel { width: 250px; }
