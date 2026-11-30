@@ -24,3 +24,6 @@ Thumbs.db
 frontend/node_modules/
 frontend/dist/
 backend/scripts/syllabus_seed.sql
+
+# AI 工具中间产物，不发布
+.web_builder/
