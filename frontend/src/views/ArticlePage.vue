@@ -497,7 +497,8 @@ async function loadArticle(id: number) {
   try {
     // mode=PRACTICE：后端返回答案（训练即时判分 P3 + 复盘恢复共用）
     const data: any = await articleApi.detail(id, 'PRACTICE')
-    article.value = data.article
+    // 后端把 translations 放在响应顶层，这里合并进 article，供模板统一读取
+    article.value = { ...data.article, translations: data.translations || [] }
     words.value = data.words
     questions.value = data.questions
     lastAttempt.value = data.lastAttempt
