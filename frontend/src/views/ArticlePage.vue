@@ -46,23 +46,26 @@
       <!-- ===== 中栏：正文 ===== -->
       <GlassCard class="article-card" @scroll="updateActiveByScroll">
         <div class="article-head">
+          <div class="meta">
+            <span class="pill">{{ article.difficulty }}</span>
+            <span class="dim">
+              <b>{{ shownWords }}</b> 词 · <b>{{ shownQuestions }}</b> 题 ·
+              {{ article.source === 'EXPLORE' ? '探索' : '选词生成' }}
+            </span>
+          </div>
+
           <h1 class="article-title">{{ article.title }}</h1>
+
           <svg class="swash" width="220" height="10" viewBox="0 0 220 10" aria-hidden="true">
             <path d="M2 7 C 46 2, 92 8, 132 4 S 198 3, 218 6" />
           </svg>
-          <p class="meta sub-text">
-            <span class="meta-num">{{ shownWords }}</span> 词 ·
-            <span class="meta-num">{{ shownQuestions }}</span> 题 ·
-            {{ article.difficulty }} ·
-            {{ article.source === 'EXPLORE' ? '探索' : '选词生成' }}
-          </p>
 
           <div class="toolbar">
+            <span class="tb-label">{{ reviewMode ? '复盘模式' : '训练模式' }}</span>
             <button class="chip" :class="{ on: !examRunning && !reviewMode }"
               :disabled="examRunning" @click="backToPractice">训练</button>
             <button class="chip" :class="{ on: examRunning || reviewMode }"
               :disabled="examRunning" @click="openExam">实战</button>
-            <span class="tb-gap"></span>
             <label class="switch" :class="{ disabled: !hasTranslation }"
               :title="hasTranslation ? '显示/隐藏中文对照' : '本篇暂无中文对照'">
               <input type="checkbox" v-model="zhOn" :disabled="!hasTranslation" />
@@ -905,7 +908,7 @@ async function batchReview() {
 
 /* ---------- 中栏 ---------- */
 .article-card {
-  padding: 36px 42px 40px;
+  padding: 34px 38px 30px;
   position: relative;
   overflow-y: auto;
   min-height: 0;
@@ -914,16 +917,34 @@ async function batchReview() {
 }
 .article-card::-webkit-scrollbar { width: 5px; }
 .article-card::-webkit-scrollbar-thumb { background: #DCD6CA; border-radius: 4px; }
-.article-title { color: var(--ink); font-size: 27px; line-height: 1.32; margin: 0 0 4px; letter-spacing: -.015em; }
-
-.meta-num {
-  font-weight: 700;
+.article-title {
   color: var(--ink);
+  font-size: 27px;
+  line-height: 1.38;
+  margin: 14px 0 6px;
+  letter-spacing: -.012em;
+}
+
+/* meta：pill + 灰字，位于标题上方 */
+.article-head .meta { display: flex; align-items: center; gap: 10px; }
+.pill {
+  font-size: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.meta .dim { font-size: 12px; color: var(--ink-3); }
+.meta .dim b {
+  font-weight: 600;
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 
 /* 手绘下划线 */
-.swash { display: block; margin: 0 0 18px; }
+.swash { display: block; margin: -2px 0 22px; }
 .swash path {
   stroke: var(--warm);
   stroke-width: 3;
@@ -935,16 +956,22 @@ async function batchReview() {
 }
 @keyframes swash-draw { to { stroke-dashoffset: 0; } }
 
-.article-head .meta { margin: 0 0 18px; }
-
 .toolbar {
-  display: flex; align-items: center; gap: 12px;
-  padding: 8px 12px; margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 26px;
   background: var(--surface-soft);
-  border: 1px solid var(--line-soft);
-  border-radius: 14px;
+  border: 1px solid #F2EDE3;
+  border-radius: 18px;
 }
-.tb-gap { flex: 1; }
+.tb-label {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-right: auto;
+  padding-left: 4px;
+}
 
 .chip {
   font-size: 13px;
