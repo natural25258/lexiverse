@@ -118,6 +118,7 @@
   .ring .pct { position: absolute; inset: 0; display: grid; place-items: center;
                font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .ring-cap { font-size: 12px; color: var(--ink-3); }
+  .ring-hint { font-size: 11px; color: var(--ink-3); margin-top: 6px; opacity: .75; }
 
   /* ---------- 正文卡 ---------- */
   .card { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
@@ -313,6 +314,7 @@
         <div class="pct" id="pct">0%</div>
       </div>
       <div class="ring-cap" id="sentCap">已读进度</div>
+      <div class="ring-hint" id="ringHint">点击单词开始记录</div>
     </div>
   </aside>
 
@@ -456,6 +458,9 @@
     ring.style.strokeDashoffset = RING_LEN - (RING_LEN * pct / 100);
     pctEl.textContent = pct + '%';
     if (sentCap) sentCap.textContent = '已读 ' + (globalIdx + 1) + ' / ' + totalSent + ' 句';
+
+    const hint = document.getElementById('ringHint');
+    if (hint) hint.style.display = 'none';
   }
 
   /* 元素在容器文本里的字符偏移 */
@@ -466,7 +471,7 @@
     return r.toString().length;
   }
 
-  function onHoverWord(e) {
+  function onWordClick(e) {
     const w = e.target.closest('.tok, .word');
     if (!w) return;
     const para = w.closest('.para');
@@ -482,8 +487,8 @@
     markSentence(offsetByPara[i] + local);
   }
 
-  passEl.addEventListener('mouseover', onHoverWord, { passive: true });
-  passEl.addEventListener('click', onHoverWord);
+  /* 只在点击时记录进度：鼠标划过不算——避免误触后面的句子把进度顶上去 */
+  passEl.addEventListener('click', onWordClick);
 
   /* ---------- 全文分词：所有英文单词都可点 ---------- */
   function wrapWords(root) {
