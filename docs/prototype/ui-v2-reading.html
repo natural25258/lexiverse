@@ -312,7 +312,7 @@
         </svg>
         <div class="pct" id="pct">0%</div>
       </div>
-      <div class="ring-cap">已读进度</div>
+      <div class="ring-cap" id="sentCap">已读进度</div>
     </div>
   </aside>
 
@@ -418,22 +418,72 @@
     topbar.classList.toggle('scrolled', document.documentElement.scrollTop > 8);
   }, { passive: true });
 
-  /* ---------- 阅读进度：由光标所在段落决定，不跟页面滚动 ---------- */
+  /* ---------- 阅读进度：由光标所在「句子」决定，不跟页面滚动 ---------- */
+  const passEl = document.getElementById('passage');
   const paraList = [...document.querySelectorAll('.para')];
+  const sentCap = document.getElementById('sentCap');
+
+  /* 预先算出每段的句子边界（字符偏移），不改动 DOM */
+  const sentInfo = paraList.map(p => {
+    const el = p.querySelector('p');
+    const text = el.textContent;
+    const bounds = [];
+    let acc = 0;
+    text.replace(/[^.!?]+[.!?]*\s*/g, m => {
+      acc += m.length;
+      bounds.push(acc);
+      return m;
+    });
+    if (!bounds.length) bounds.push(text.length);
+    return { el, bounds, count: bounds.length };
+  });
+
+  const totalSent = sentInfo.reduce((s, x) => s + x.count, 0);
+
+  /* 每段第一句在全局里的序号 */
+  const offsetByPara = [];
+  let running = 0;
+  sentInfo.forEach(x => { offsetByPara.push(running); running += x.count; });
+
+  if (sentCap) sentCap.textContent = '已读 0 / ' + totalSent + ' 句';
+
   let reached = -1;
 
-  function markRead(i) {
-    if (i <= reached) return;              // 读过的不回退
-    reached = i;
-    const pct = Math.round(((i + 1) / paraList.length) * 100);
+  function markSentence(globalIdx) {
+    if (globalIdx <= reached) return;          // 读过的不回退
+    reached = globalIdx;
+    const pct = Math.round(((globalIdx + 1) / totalSent) * 100);
     ring.style.strokeDashoffset = RING_LEN - (RING_LEN * pct / 100);
     pctEl.textContent = pct + '%';
+    if (sentCap) sentCap.textContent = '已读 ' + (globalIdx + 1) + ' / ' + totalSent + ' 句';
   }
 
-  paraList.forEach((p, i) => {
-    p.addEventListener('mouseenter', () => markRead(i));   // 光标进入段落即视为读到
-    p.addEventListener('click', () => markRead(i));        // 点词同样算
-  });
+  /* 元素在容器文本里的字符偏移 */
+  function offsetIn(el, container) {
+    const r = document.createRange();
+    r.setStart(container, 0);
+    r.setEndBefore(el);
+    return r.toString().length;
+  }
+
+  function onHoverWord(e) {
+    const w = e.target.closest('.tok, .word');
+    if (!w) return;
+    const para = w.closest('.para');
+    if (!para) return;
+    const i = paraList.indexOf(para);
+    if (i < 0) return;
+
+    const { el, bounds } = sentInfo[i];
+    const off = offsetIn(w, el);
+    let local = bounds.findIndex(b => off < b);
+    if (local < 0) local = bounds.length - 1;
+
+    markSentence(offsetByPara[i] + local);
+  }
+
+  passEl.addEventListener('mouseover', onHoverWord, { passive: true });
+  passEl.addEventListener('click', onHoverWord);
 
   /* ---------- 全文分词：所有英文单词都可点 ---------- */
   function wrapWords(root) {
