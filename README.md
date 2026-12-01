@@ -4,7 +4,7 @@
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-60%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-66%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 > **把你自己的生词，变成一篇为你量身写的英语文章。**
@@ -33,13 +33,13 @@
 flowchart LR
     A[生词本] --> B[选 5~15 词发起生成]
     B --> C[异步任务队列]
-    C --> D[LLM 生成文章 + 题目]
+    C --> D[LLM 生成文章与题目]
     D --> E{硬校验}
-    E -->|不合规| F[重试 / 降级]
+    E -->|不合规| F[重试或降级]
     F --> D
-    E -->|通过| G[命中率计算<br/>[[目标词]] 注入]
-    G --> H[阅读<br/>训练模式 / 实战模式]
-    H --> I[三档反馈<br/>记得牢 / 模糊 / 忘了]
+    E -->|通过| G[命中率计算与标记注入]
+    G --> H[阅读：训练与实战]
+    H --> I[三档反馈]
     I --> J[SM-2 调度]
     J -->|到期词优先| A
 ```
