@@ -300,27 +300,35 @@ function onCommand(cmd: string) {
 }
 .user-chip:hover .avatar { transform: scale(1.08) rotate(-4deg); }
 
+/* ============ 平板 / 手机 ============ */
+
+/* 1024 以下：顶栏从 grid 改 flex，导航保留且可横向滚动 */
 @media (max-width: 1024px) {
-  .main-nav { display: none; }
-}
-@media (max-width: 768px) {
-  /* 顶栏原本是 grid（1fr auto 1fr），窄屏下品牌名会挤出格子、
-     和搜索框叠在一起。这里改成 flex，让搜索框吃掉剩余宽度。 */
   .topbar-inner {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 12px;
+    padding: 0 16px;
   }
 
-  .brand-nav { flex: none; gap: 0; }
-  .logo { font-size: 15px; white-space: nowrap; }
+  /* 用 display:contents 把 logo 与 nav 拆成两个独立 flex 项，
+     让导航能占据中间的弹性空间；否则整块 brand-nav 会被挤没 */
+  .brand-nav { display: contents; }
+  .logo { order: 1; flex: none; white-space: nowrap; }
 
-  .search-box {
+  .main-nav {
+    order: 2;
+    display: flex;
     flex: 1 1 auto;
     min-width: 0;
-    padding: 6px 12px;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+  .main-nav::-webkit-scrollbar { display: none; }
+
+  .search-box { order: 3; flex: 0 1 200px; min-width: 0; }
   .search-box input { width: 100%; min-width: 0; font-size: 13px; }
   .search-panel {
     width: min(300px, 84vw);
@@ -328,14 +336,20 @@ function onCommand(cmd: string) {
     transform: none;
   }
 
-  .user-area { flex: none; }
-  /* 只保留头像，去掉昵称文字和下拉箭头 */
+  .user-area { order: 4; flex: none; }
+}
+
+/* 768 以下：收起全局搜索（站内点词查义仍然可用），只留头像 */
+@media (max-width: 768px) {
+  .search-box { display: none; }
+  .logo { font-size: 15px; }
+  .nav-item { padding: 6px 10px; font-size: 13px; }
   .user-chip { padding: 3px; gap: 0; font-size: 0; }
   .user-chip :deep(.el-icon) { display: none; }
 }
 
 @media (max-width: 420px) {
   .logo { font-size: 14px; }
-  .search-box { padding: 6px 10px; }
+  .nav-item { padding: 6px 9px; font-size: 12.5px; }
 }
 </style>
