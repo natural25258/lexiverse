@@ -95,8 +95,14 @@ cp .env.example .env
 ### 2. 建库
 
 ```bash
-mysql -u root -p < backend/src/main/resources/db/schema.sql
+# 用 schema_v2.sql（完整结构），不要用 schema.sql（旧版，缺字段）
+mysql -u root -p < backend/src/main/resources/db/schema_v2.sql
+# 中文对照字段
+mysql -u root -p lexiverse < backend/src/main/resources/db/upgrade_v3_translation.sql
 ```
+
+> `schema_v2.sql` 自带 `CREATE DATABASE` 和 `USE lexiverse`，直接执行即可。
+> 两个脚本都用了 `CREATE TABLE IF NOT EXISTS`，**先执行旧版会把表占住，导致后续补列失效**——这是实际踩过的坑。
 
 ### 3. 启动
 
