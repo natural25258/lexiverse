@@ -304,7 +304,38 @@ function onCommand(cmd: string) {
   .main-nav { display: none; }
 }
 @media (max-width: 768px) {
-  .search-box input { width: 120px; }
-  .search-panel { width: 250px; }
+  /* 顶栏原本是 grid（1fr auto 1fr），窄屏下品牌名会挤出格子、
+     和搜索框叠在一起。这里改成 flex，让搜索框吃掉剩余宽度。 */
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .brand-nav { flex: none; gap: 0; }
+  .logo { font-size: 15px; white-space: nowrap; }
+
+  .search-box {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 12px;
+  }
+  .search-box input { width: 100%; min-width: 0; font-size: 13px; }
+  .search-panel {
+    width: min(300px, 84vw);
+    left: 0;
+    transform: none;
+  }
+
+  .user-area { flex: none; }
+  /* 只保留头像，去掉昵称文字和下拉箭头 */
+  .user-chip { padding: 3px; gap: 0; font-size: 0; }
+  .user-chip :deep(.el-icon) { display: none; }
+}
+
+@media (max-width: 420px) {
+  .logo { font-size: 14px; }
+  .search-box { padding: 6px 10px; }
 }
 </style>
