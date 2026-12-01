@@ -7,6 +7,8 @@
 ![Tests](https://img.shields.io/badge/tests-66%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+**在线演示**：http://47.111.175.255 （阿里云轻量服务器，可直接注册试用）
+
 > **把你自己的生词，变成一篇为你量身写的英语文章。**
 > 背单词最痛苦的不是记不住，是记了没用——因为脱离语境。LexiVerse 用 LLM 把生词编进文章，让你在真实语境里读、在阅读里记，再用 SM-2 间隔复习把记忆钉住。
 
