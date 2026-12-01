@@ -2,10 +2,11 @@
   <div class="q-item" :class="{ wrong: isWrong, missing: isMissing }">
     <div class="q-head">
       <span class="q-seq">Q{{ q.seq }}</span>
-      <span v-if="mode === 'review'" class="q-flag">
-        {{ isMissing ? '未作答' : isCorrect ? '✓' : '✗' }}
+      <span v-if="mode === 'review'" class="q-flag" :class="isMissing ? 'miss' : isCorrect ? 'ok' : 'bad'">
+        {{ isMissing ? '未作答' : isCorrect ? '答对' : '答错' }}
       </span>
     </div>
+
     <div class="q-stem">{{ q.stem }}</div>
 
     <div class="options">
@@ -21,11 +22,15 @@
     <!-- 复盘：定位句 + 解析 + 考察词（仅已解锁时展示） -->
     <template v-if="mode === 'review' && q.evidence">
       <div class="evidence clickable" @click="$emit('locate', q.evidence)">
-        📍 {{ q.evidence }}
+        <span class="ev-label">原文</span>
+        <span class="ev-text">{{ q.evidence }}</span>
       </div>
-      <div v-if="q.explanation" class="explain">💬 {{ q.explanation }}</div>
-      <div v-if="q.relatedWords?.length" class="related sub-text">
-        📖 考察词：{{ q.relatedWords.join(' · ') }}
+      <div v-if="q.explanation" class="explain">
+        <span class="ex-label">解析</span>
+        <span>{{ q.explanation }}</span>
+      </div>
+      <div v-if="q.relatedWords?.length" class="related">
+        考察词：{{ q.relatedWords.join(' · ') }}
       </div>
     </template>
   </div>
@@ -84,39 +89,120 @@ function pick(key: string) {
 
 <style scoped>
 .q-item {
-  padding: 14px; border-radius: 12px; margin-bottom: 12px;
-  background: var(--surface-soft); border: 1px solid var(--surface-soft);
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  transition: border-color .2s var(--ease), background .2s var(--ease);
 }
-.q-item.wrong { border-color: rgba(248,113,113,0.5); }
-.q-item.missing { border-color: rgba(245,158,11,0.4); }
+.q-item:last-child { margin-bottom: 0; }
+.q-item.wrong { border-color: rgba(199, 81, 75, .35); }
+.q-item.missing { border-color: rgba(200, 135, 27, .3); }
+
 .q-head { display: flex; justify-content: space-between; align-items: center; }
-.q-seq { color: var(--brand); font-weight: 700; font-size: 13px; }
-.q-flag.ok { color: var(--green-ok); }
-.q-flag.bad, .q-flag.wrong { color: var(--red-wrong); }
-.q-stem { color: var(--text-primary); margin: 8px 0 12px; line-height: 1.6; font-size: 14px; }
-.options { display: flex; flex-direction: column; gap: 6px; }
+.q-seq {
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+.q-flag {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.q-flag.ok { color: var(--brand); background: var(--brand-soft); }
+.q-flag.bad { color: var(--red-wrong); background: rgba(199, 81, 75, .1); }
+.q-flag.miss { color: var(--amber-warn); background: rgba(200, 135, 27, .12); }
+
+.q-stem {
+  color: var(--ink);
+  margin: 10px 0 14px;
+  line-height: 1.75;
+  font-size: 15px;
+}
+
+.options { display: flex; flex-direction: column; gap: 8px; }
+
 .option {
-  display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--line-soft); cursor: pointer; font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.6;
+  transition: border-color .18s var(--ease), background .18s var(--ease), transform .18s var(--ease);
 }
-.option:hover { background: var(--surface-soft); }
+.option:hover { border-color: #DCD3C3; transform: translateY(-1px); }
+
+.option.chosen {
+  background: var(--brand-soft);
+  border-color: var(--brand-2);
+}
 .option.correct {
-  background: var(--brand-soft); border-color: var(--brand-2); color: var(--brand);
+  background: var(--brand-soft);
+  border-color: var(--brand-2);
 }
-.option.chosen { background: rgba(34,211,238,0.12); border-color: rgba(34,211,238,0.4); }
+.option.correct .opt-key { background: var(--brand); color: #fff; border-color: var(--brand); }
 .option.chosen-wrong {
-  background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.4);
+  background: rgba(199, 81, 75, .08);
+  border-color: rgba(199, 81, 75, .45);
 }
-.opt-key { color: var(--text-secondary); font-weight: 700; min-width: 14px; }
-.opt-text { color: var(--text-article); flex: 1; }
-.opt-mark { font-size: 11px; }
-.opt-mark.ok { color: var(--green-ok); }
+.option.chosen-wrong .opt-key { background: var(--red-wrong); color: #fff; border-color: var(--red-wrong); }
+
+.opt-key {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+  transition: all .18s var(--ease);
+}
+.opt-text { flex: 1; color: var(--ink-2); }
+
+.opt-mark { flex: none; font-size: 11px; font-weight: 600; padding-top: 2px; }
+.opt-mark.ok { color: var(--brand); }
 .opt-mark.bad { color: var(--red-wrong); }
+
 .evidence {
-  margin-top: 10px; padding: 8px 10px; font-size: 13px; color: var(--text-secondary);
-  background: rgba(34,211,238,0.06); border-left: 2px solid rgba(34,211,238,0.5);
-  border-radius: 4px; line-height: 1.5;
+  margin-top: 14px;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: #fff;
+  border-left: 3px solid var(--warm);
+  border-radius: 6px;
+  line-height: 1.7;
 }
-.explain { margin-top: 8px; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-.related { margin-top: 8px; font-size: 12px; }
+.ev-label {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-right: 8px;
+}
+
+.explain {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.75;
+}
+.ex-label {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-right: 8px;
+}
+
+.related { margin-top: 10px; font-size: 12px; color: var(--ink-3); }
 </style>

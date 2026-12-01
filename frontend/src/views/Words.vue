@@ -1,11 +1,17 @@
 <template>
   <div class="page">
-    <div class="flex-between mb-16">
-      <h1 class="page-title">生词本 ({{ total }})</h1>
-      <div class="flex gap-8">
-        <el-button @click="addVisible = true">+ 添加</el-button>
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">生词本</h1>
+        <p class="sub-text">{{ total ? `共 ${total} 个词` : '阅读时点词即可收录' }}</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn-ghost" @click="addVisible = true">添加</button>
         <el-dropdown @command="onImportCmd">
-          <el-button>批量导入<el-icon><ArrowDown /></el-icon></el-button>
+          <button class="btn-ghost">
+            批量导入
+            <el-icon><ArrowDown /></el-icon>
+          </button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="text">文本粘贴</el-dropdown-item>
@@ -14,22 +20,23 @@
           </template>
         </el-dropdown>
       </div>
-    </div>
+    </header>
 
-    <div class="flex gap-8 mb-16">
-      <el-select v-model="statusFilter" style="width: 140px" @change="load(1)">
+    <div class="toolbar">
+      <el-select v-model="statusFilter" class="status-select" @change="load(1)">
         <el-option label="全部状态" :value="-1" />
         <el-option label="新词" :value="0" />
         <el-option label="学习中" :value="1" />
         <el-option label="待巩固" :value="2" />
         <el-option label="已掌握" :value="3" />
       </el-select>
-      <el-input v-model="keyword" placeholder="搜索单词" style="max-width: 240px" clearable
+      <el-input v-model="keyword" placeholder="搜索单词" class="search" clearable
         @input="debouncedLoad" />
+      <span class="count">当前 {{ items.length }} 条</span>
     </div>
 
     <!-- 桌面表格 / 移动卡片（DD-四 3） -->
-    <GlassCard>
+    <GlassCard class="table-card">
       <div class="table-wrap scroll-area">
         <table v-if="items.length" class="word-table">
           <thead>
@@ -38,21 +45,21 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="w in items" :key="w.id" class="row-flat">
+            <tr v-for="w in items" :key="w.id" class="word-row">
               <td class="word-text">{{ w.text }}</td>
               <td class="def">{{ w.definition || '—' }}</td>
               <td><el-tag :type="statusType(w.status)" effect="plain" size="small">{{ statusText(w.status) }}</el-tag></td>
               <td class="sub-text">{{ w.nextReviewDate || '—' }}</td>
               <td class="sub-text">{{ sourceText(w.source) }}</td>
-              <td>
+              <td class="cell-action">
                 <el-button size="small" text type="danger" @click="remove(w)">删除</el-button>
               </td>
             </tr>
           </tbody>
         </table>
         <div v-else class="empty">
-          <p class="sub-text">生词本还是空的</p>
-          <p class="sub-text mt-8">阅读时点词收录，或从探索模式开始第一篇</p>
+          <p class="empty-title">生词本还是空的</p>
+          <p class="sub-text">阅读时点词收录，或从探索模式开始第一篇。</p>
           <button class="btn-cta mt-16" @click="$router.push('/generate')">去探索</button>
         </div>
       </div>
@@ -235,6 +242,34 @@ function sourceText(s: string) {
 </script>
 
 <style scoped>
+/* ---------- 页头 ---------- */
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.page-title { margin: 0 0 6px; }
+.head-actions { display: flex; gap: 10px; flex: none; }
+
+/* ---------- 筛选工具条 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+}
+.status-select { width: 140px; }
+.search { max-width: 240px; }
+.count { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+/* ---------- 表格 ---------- */
+.table-card { padding: 2px 0 4px; }
 .table-wrap { max-height: calc(100vh - 300px); }
 .word-table { width: 100%; border-collapse: collapse; }
 .word-table th {
@@ -242,14 +277,40 @@ function sourceText(s: string) {
   top: 0;
   z-index: 2;
   background: #fff;
-  text-align: left; color: var(--text-secondary); font-weight: 500;
-  font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  color: var(--ink-3);
+  font-weight: 500;
+  font-size: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-soft);
   box-shadow: 0 1px 0 var(--line-soft);
 }
-.word-table td { padding: 10px 12px; border-bottom: 1px solid var(--surface-soft); }
+.word-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #F5F1E9;
+  vertical-align: middle;
+}
+.word-row { transition: background .16s var(--ease); }
+.word-row:hover { background: var(--surface-soft); }
+.word-row:last-child td { border-bottom: none; }
+
 .word-text { color: var(--brand); font-weight: 600; }
-.def { color: var(--text-secondary); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.empty { padding: 48px; text-align: center; }
+.def {
+  color: var(--ink-2);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-action { text-align: right; }
+
+.empty { padding: 56px 24px; text-align: center; }
+.empty-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
 .import-result { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
 .import-result .ok { color: var(--green-ok); }
 .import-result .err { color: var(--red-wrong); }
