@@ -8,8 +8,8 @@ import java.util.List;
 
 public interface WordMapper {
 
-    @Insert("INSERT INTO word (user_id, text, definition, source) " +
-            "VALUES (#{userId}, #{text}, #{definition}, #{source})")
+    @Insert("INSERT INTO word (user_id, text, definition, source, next_review_date) " +
+            "VALUES (#{userId}, #{text}, #{definition}, #{source}, #{nextReviewDate})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Word word);
 

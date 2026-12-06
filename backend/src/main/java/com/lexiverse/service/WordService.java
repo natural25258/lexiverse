@@ -8,6 +8,7 @@ import com.lexiverse.mapper.WordMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,9 @@ public class WordService {
         word.setText(text);
         word.setDefinition(def);
         word.setSource("manual");
+        // 新词当天即到期：否则 next_review_date 为 NULL，到期查询（要求非 NULL）
+        // 会把它永久排除在复习队列之外
+        word.setNextReviewDate(LocalDate.now());
         wordMapper.insert(word);
         return Map.of("id", word.getId(), "text", word.getText(), "duplicated", false);
     }
@@ -84,6 +88,7 @@ public class WordService {
             word.setText(normalized);
             word.setDefinition(def);
             word.setSource("import");
+            word.setNextReviewDate(LocalDate.now());
             wordMapper.insert(word);
             added++;
         }
@@ -112,6 +117,7 @@ public class WordService {
             word.setText(text);
             word.setDefinition(def);
             word.setSource("reading");
+            word.setNextReviewDate(LocalDate.now());
             wordMapper.insert(word);
             wordId = word.getId();
             duplicated = false;
