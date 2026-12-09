@@ -123,12 +123,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import GlassCard from '../components/GlassCard.vue'
 import { useGenStore } from '../stores/generate'
+import { useAuthStore } from '../stores/auth'
 import { wordApi, genApi, syllabusApi, dashApi } from '../api'
 import { errMsg } from '../api/http'
 
 defineOptions({ name: 'GenerateView' })  // keep-alive（F6）
 
 const genStore = useGenStore()
+const auth = useAuthStore()
 
 const words = ref<any[]>([])
 const dueWords = ref<any[]>([])
@@ -137,7 +139,7 @@ const search = ref('')
 const quotaUsed = ref(0)
 const quotaLimit = ref(20)
 
-const exploreDiff = ref('CET6')
+const exploreDiff = ref(auth.difficulty || 'CET6')
 const exploreCount = ref(18)
 const uploadVisible = ref(false)
 const syllabusText = ref('')
