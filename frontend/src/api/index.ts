@@ -10,6 +10,7 @@ export const authApi = {
   login: (data: { username: string; password: string }): Data =>
     http.post('/auth/login', data),
   me: (): Data => http.get('/auth/me'),
+  updateDifficulty: (difficulty: string): Data => http.put('/auth/difficulty', { difficulty }),
 }
 
 /* ---------------- Word / Dict ---------------- */

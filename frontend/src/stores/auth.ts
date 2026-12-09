@@ -48,6 +48,11 @@ export const useAuthStore = defineStore('auth', {
       this.difficulty = data.difficulty
       localStorage.setItem('token', data.token)
     },
+    /** 切换难度档：决定后续生成文章的默认难度 */
+    async setDifficulty(difficulty: string) {
+      await authApi.updateDifficulty(difficulty)
+      this.difficulty = difficulty
+    },
     logout() {
       this.token = ''
       this.userId = null

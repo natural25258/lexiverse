@@ -6,7 +6,22 @@
         <h1 class="page-title">{{ greeting }}，{{ auth.nickname || auth.username }}</h1>
         <p class="hello-sub">{{ dueWords.length ? '有几个词该复习了，别让它们凉掉。' : '今天没有到期词，可以读点新东西。' }}</p>
       </div>
-      <span class="level-pill">{{ auth.difficulty }}</span>
+      <el-dropdown trigger="click" placement="bottom-end" @command="changeLevel">
+        <button class="level-pill" type="button" :disabled="levelSaving">
+          {{ LEVEL_LABEL[auth.difficulty] || auth.difficulty }}
+          <span class="level-caret">▾</span>
+        </button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item
+              v-for="(label, key) in LEVEL_LABEL"
+              :key="key"
+              :command="key"
+              :disabled="key === auth.difficulty"
+            >{{ label }}</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </header>
 
     <!-- 主行动卡 -->
@@ -121,6 +136,23 @@ const greeting = computed(() => {
 const duePreview = computed(() => dueWords.value.slice(0, 8))
 const recent = computed(() => dash.value.recentArticles || [])
 
+/* ---------- 难度档 ---------- */
+const LEVEL_LABEL: Record<string, string> = { CET4: '四级', CET6: '六级', KAOYAN: '考研', TOEFL: '托福' }
+const levelSaving = ref(false)
+
+async function changeLevel(d: string) {
+  if (d === auth.difficulty || levelSaving.value) return
+  levelSaving.value = true
+  try {
+    await auth.setDifficulty(d)
+    ElMessage.success(`难度已切换为「${LEVEL_LABEL[d]}」，下一篇按这个难度生成`)
+  } catch (e) {
+    ElMessage.error(errMsg(e))
+  } finally {
+    levelSaving.value = false
+  }
+}
+
 onMounted(async () => {
   await loadDashboard()
   await loadDue()
@@ -178,15 +210,29 @@ function shortDate(s: string) {
 .hello-sub { margin: 0; font-size: 13px; color: var(--ink-3); }
 
 .level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex: none;
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--brand);
   background: var(--brand-soft);
+  border: 1px solid transparent;
   border-radius: 999px;
   padding: 6px 14px;
   margin-top: 6px;
+  cursor: pointer;
+  transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
 }
+.level-pill:hover:not(:disabled) {
+  background: #E2EFE8;
+  border-color: #CFE3D8;
+  transform: translateY(-1px);
+}
+.level-pill:disabled { cursor: default; opacity: .6; }
+.level-caret { font-size: 10px; opacity: .7; }
 
 /* ---------- 主行动卡 ---------- */
 .hero {

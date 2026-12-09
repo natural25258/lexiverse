@@ -2,6 +2,8 @@ package com.lexiverse.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lexiverse.entity.Article;
 import com.lexiverse.entity.ArticleWord;
 import com.lexiverse.entity.GenTask;
@@ -17,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -276,6 +279,9 @@ public class GeneratePipeline {
             }
 
             // 命中校验 + [[标记]]注入（Q4）
+            // 正确答案分布均衡化（模型倾向把答案放 A/B）
+            rebalanceAnswers(p.questions);
+
             int hitCount = 0;
             for (TargetWord t : targets) {
                 List<String> occ = Stemmer.findOccurrences(p.passage, t.text());
@@ -302,6 +308,79 @@ public class GeneratePipeline {
             log.warn("parse LLM output failed: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * 均衡正确答案的选项分布。
+     *
+     * <p>模型有强烈的“正确答案放前面”倾向，实测 A/B 占比远高于 25%，
+     * 与真实考试不符。这里按 A,B,C,D 循环生成目标位置再整体打乱，
+     * 保证同一篇文章内四个选项作为答案的次数相差不超过 1 次。
+     *
+     * <p>重排选项的同时，需要把解析文本里引用的选项字母一起重映射，
+     * 否则“C 是原文同义改写”会和新的选项字母对不上。
+     */
+    void rebalanceAnswers(List<Question> questions) {
+        if (questions == null || questions.isEmpty()) return;
+        final List<String> KEYS = List.of("A", "B", "C", "D");
+
+        List<Integer> targets = new ArrayList<>();
+        for (int i = 0; i < questions.size(); i++) targets.add(i % 4);
+        Collections.shuffle(targets, ThreadLocalRandom.current());
+
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
+            try {
+                JsonNode arr = objectMapper.readTree(q.getOptions());
+                if (arr == null || arr.size() != 4) continue;
+
+                String correctKey = q.getAnswer();
+                String correctText = null;
+                List<String[]> others = new ArrayList<>();
+                for (JsonNode o : arr) {
+                    String k = o.path("key").asText();
+                    String t = o.path("text").asText();
+                    if (k.equals(correctKey)) correctText = t;
+                    else others.add(new String[]{k, t});
+                }
+                if (correctText == null) continue;
+
+                int targetPos = targets.get(i);
+                List<String[]> ordered = new ArrayList<>(others);
+                ordered.add(targetPos, new String[]{correctKey, correctText});
+
+                Map<String, String> remap = new LinkedHashMap<>();
+                ArrayNode out = objectMapper.createArrayNode();
+                for (int k = 0; k < ordered.size(); k++) {
+                    String newKey = KEYS.get(k);
+                    remap.put(ordered.get(k)[0], newKey);
+                    ObjectNode node = out.addObject();
+                    node.put("key", newKey);
+                    node.put("text", ordered.get(k)[1]);
+                }
+
+                q.setOptions(out.toString());
+                q.setAnswer(KEYS.get(targetPos));
+
+                String ex = q.getExplanation();
+                if (ex != null && !ex.isBlank()) {
+                    q.setExplanation(remapLetters(ex, remap));
+                }
+            } catch (Exception e) {
+                // 单题重排失败不影响整篇：保留原顺序即可
+                log.warn("rebalance question {} failed: {}", i, e.getMessage());
+            }
+        }
+    }
+
+    /** 把解析里引用的旧选项字母替换为新字母（只匹配独立的大写字母） */
+    private String remapLetters(String text, Map<String, String> remap) {
+        String s = text;
+        for (Map.Entry<String, String> e : remap.entrySet()) {
+            s = s.replaceAll("(^|[^A-Za-z])" + e.getKey() + "(?=[^A-Za-z]|$)",
+                    "$1{{" + e.getValue() + "}}");
+        }
+        return s.replace("{{", "").replace("}}", "");
     }
 
     /** 段落数：以空行分段 */
