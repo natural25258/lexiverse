@@ -259,11 +259,12 @@ public class GeneratePipeline {
                 ParaDensity density = diagnoseParagraphs(p.passage, targets);
                 p.maxWordsPerPara = density.maxCount();
                 boolean evenly = density.maxCount() <= cap;
-                boolean clean = evenly && density.duplicated().isEmpty();
+                boolean clean = evenly && density.duplicated().isEmpty() && density.overused().isEmpty();
                 // 命中率是产品的核心承诺（目标词必须都出现），权重最高；
-                // 命中率相同时才比较分布：超限段越多分越低，全干净再加一点
+                // 命中率相同时才比较分布：超限段越多、超过 2 次的词越多分越低，全干净再加一点
                 double excess = Math.max(0, density.maxCount() - cap);
-                double score = p.hitRatio * 10 - excess * 0.05 + (clean ? 0.3 : 0);
+                double score = p.hitRatio * 10 - excess * 0.05 - density.overused().size() * 0.05
+                        + (clean ? 0.3 : 0);
                 if (best == null || score > bestScore) {
                     best = p;
                     bestScore = score;
@@ -288,6 +289,10 @@ public class GeneratePipeline {
                 if (!density.duplicated().isEmpty()) {
                     hints.add("同一段内重复出现：" + String.join("、", density.duplicated())
                             + "，请把重复的那个挪到别的段落");
+                }
+                if (!density.overused().isEmpty()) {
+                    hints.add("以下目标词出现超过 2 次（全文最多 2 次，尤其不要靠结论段重复旧词来凑数）："
+                            + String.join("、", density.overused()));
                 }
                 if (hints.isEmpty()) {
                     continue;
@@ -327,12 +332,12 @@ public class GeneratePipeline {
         return diagnoseParagraphs(passage, targets).maxCount();
     }
 
-    /** 段落分布诊断：最密段序号（1 基）、该段命中的目标词数、同一段内重复出现的目标词 */
-    record ParaDensity(int paraIndex, int maxCount, List<String> duplicated) {}
+    /** 段落分布诊断：最密段序号（1 基）、该段命中的目标词数、同一段内重复的目标词、全文超过 2 次的词 */
+    record ParaDensity(int paraIndex, int maxCount, List<String> duplicated, List<String> overused) {}
 
     ParaDensity diagnoseParagraphs(String passage, List<TargetWord> targets) {
         if (passage == null || passage.isBlank() || targets == null || targets.isEmpty()) {
-            return new ParaDensity(0, 0, List.of());
+            return new ParaDensity(0, 0, List.of(), List.of());
         }
         String[] paras = passage.trim().split("\\n\\s*\\n");
         int max = 0;
@@ -350,7 +355,12 @@ public class GeneratePipeline {
                 maxIdx = i + 1;
             }
         }
-        return new ParaDensity(maxIdx, max, dups);
+        List<String> overused = new ArrayList<>();
+        for (TargetWord t : targets) {
+            int total = Stemmer.findOccurrences(passage, t.text()).size();
+            if (total > 2) overused.add(t.text() + "×" + total);
+        }
+        return new ParaDensity(maxIdx, max, dups, overused);
     }
 
     String renderWords(List<TargetWord> targets) {

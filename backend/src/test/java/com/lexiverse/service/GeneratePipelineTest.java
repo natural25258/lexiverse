@@ -444,5 +444,18 @@ class GeneratePipelineTest {
         GeneratePipeline.ParaDensity d = pipeline.diagnoseParagraphs(passage, targets);
         assertThat(d.paraIndex()).isEqualTo(2);
         assertThat(d.duplicated()).isEmpty();
+        assertThat(d.overused()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("同一个目标词全文超过 2 次时，诊断能列出它")
+    void diagnoseOverusedWord() {
+        String passage = "An incentive here.\n\nAnother incentive there.\n\nA third incentive at the end.";
+        List<GeneratePipeline.TargetWord> targets = List.of(
+                new GeneratePipeline.TargetWord("incentive", null, 1L),
+                new GeneratePipeline.TargetWord("scrutiny", null, 2L));
+
+        GeneratePipeline.ParaDensity d = pipeline.diagnoseParagraphs(passage, targets);
+        assertThat(d.overused()).containsExactly("incentive×3");
     }
 }
