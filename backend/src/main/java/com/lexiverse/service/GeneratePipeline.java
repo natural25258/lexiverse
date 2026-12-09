@@ -91,7 +91,8 @@ public class GeneratePipeline {
                - 全部出现，允许时态、单复数等常规词形变化（词根可辨认）；结构、篇幅、段落规则都不得以丢词为代价
                - 某个词实在难安排时，调整该段论据、或换一个更贴合的候选议题，而不是把它删掉
                - 每个目标词出现 1 次，最多 2 次，且两次不得在同一段
-               - 均匀分布到 4 段（15 个词时每段约 4 个），同一段最多 5 个
+               - 分配方法：目标词总数除以 4，按 N/N/N/N 分摊（有余数补到任意一段），单段最多 5 个；
+                 动笔前先在提纲里写好“第X段放哪几个词”，写完逐段数一遍，超了就改写该段而不是硬塞
                - 同一句尽量只放 1 个目标词；两个同句也可接受，但不要连续两句都这样
                - 不要让连续两段的开头都是目标词所在的句子——刻意感来自重复套路，不来自某个词的位置
                - 必须承担实际语义（限定、因果、评价、转折）；不得为让它出现而硬造分句、
@@ -129,7 +130,7 @@ public class GeneratePipeline {
                 "relatedWords":["resilience"],
                 "explanation":"解析：说明正确项如何同义改写原文、各干扰项错在哪"}]}
 
-            【自查后再输出】目标词全部出现（一个都不能少）、未扎堆；每段有主题句且段内句子都在支撑它；
+            【自查后再输出】目标词全部出现（一个都不能少）、每段不超过 5 个且不重复；每段有主题句且段内句子都在支撑它；
             具体信息不少于 2 处；evidence 逐字来自正文；正确项非原文原句；JSON 合法且 answer 与 options 匹配。""";
 
     /** 目标词（选词模式 wordId 非空；探索模式 wordId=null 不进生词本） */
@@ -259,9 +260,10 @@ public class GeneratePipeline {
                 p.maxWordsPerPara = density.maxCount();
                 boolean evenly = density.maxCount() <= cap;
                 boolean clean = evenly && density.duplicated().isEmpty();
-                // 命中率是产品的核心承诺（目标词必须都出现），分布只是自然度加分项，
-                // 因此命中率放大 10 倍参与比较，同分时才看分布是否均匀
-                double score = p.hitRatio * 10 + (clean ? 1 : 0);
+                // 命中率是产品的核心承诺（目标词必须都出现），权重最高；
+                // 命中率相同时才比较分布：超限段越多分越低，全干净再加一点
+                double excess = Math.max(0, density.maxCount() - cap);
+                double score = p.hitRatio * 10 - excess * 0.05 + (clean ? 0.3 : 0);
                 if (best == null || score > bestScore) {
                     best = p;
                     bestScore = score;
