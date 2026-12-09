@@ -63,35 +63,63 @@ public class GeneratePipeline {
     private static final String SYSTEM_PROMPT =
             "你是一位资深英语考试命题专家。严格遵循用户指令，只输出合法 JSON，不加任何解释文字。";
 
-    /** DB 模板缺失时的兜底（article_quiz_v2 全文） */
+    /** DB 模板缺失时的兜底（article_quiz_v3 全文，须与 DB 模板保持一致） */
     private static final String FALLBACK_TEMPLATE = """
             你是一位资深英语考试命题专家，曾参与{difficulty}考试的阅读理解命题。
-            请根据目标词汇创作一篇文章并命题。
+            请从下列候选议题中挑一个与目标词语义最契合的来创作（都不契合可自选更具体的议题）：{topic}
 
             【文章要求】
-            1. 主题自选（科技/社会/教育/环境/文化等），风格模仿{difficulty}真题阅读文章：
+            1. 选定议题后全文围绕它展开，不得中途换题；不得为了贴题而扭曲论证或硬塞目标词；风格模仿{difficulty}真题阅读文章：
                - CET4/CET6：说明文或议论文，句式有一定复杂度，含从句嵌套
                - KAOYAN：论证严谨，句长明显更长，可含抽象概念
                - TOEFL：学术性说明文，逻辑连接词丰富
-            2. 必须包含全部目标词汇，允许时态/复数等常规词形变化（词根可辨认），禁止堆砌：
+            2. 结构（评分重点，必须严格遵守）：
+               - 全文 4 段，各段功能固定：第 1 段由具体现象引出争议并提出中心论点；
+                 第 2 段分析成因或运作机制；第 3 段写代价、反方观点或例外情形；第 4 段给出判断或有条件的结论
+               - 每段第一句是主题句，段内其余句子只能用于支撑该主题句（举例、数据、因果、对比）；
+                 段末一句回扣中心论点；每段 3~5 句
+               - 禁止罗列式段落：不允许连续两句只陈述事实而无推理关系
+               - 结论段不得复述首段，收尾方式三选一：条件判断（在什么条件下成立）／取舍建议（更该优先什么）／
+                 揭示被忽略的张力（真正的问题在别处）；不要每篇都靠 "it depends on…" 同一句式收尾
+            3. 具体化（决定像不像真题）：至少 2 处具体信息——具体研究（作者或机构、年份、样本量）、
+               具体国家或机构、具体数字或比例；细节可虚构，但必须自洽且与常识不矛盾；
+               抽象论断之后必须紧跟一个具体例子或数据，不允许整段停在抽象层面
+            4. 逻辑衔接：全文至少 4 处不同的显式连接手段（However / In contrast / As a result / Even so /
+               This is because），段间必须有明确推进关系；禁止用无指代的 This / Such 开头成句
+            5. 目标词汇（硬性约束：全部出现，优先级高于下面所有结构规则）：
                {words}
-            3. 难度 {difficulty}，正文约 {length} 词，每个目标词出现 1~2 次
-            4. 目标词出现的句子，句式应有一定复杂度（从句/被动/插入语），模拟真题语境
+               - 全部出现，允许时态、单复数等常规词形变化（词根可辨认）；结构、篇幅、段落规则都不得以丢词为代价
+               - 某个词实在难安排时，调整该段论据、或换一个更贴合的候选议题，而不是把它删掉
+               - 每个目标词出现 1 次，最多 2 次，且两次不得在同一段
+               - 均匀分布到 4 段（15 个词时每段约 4 个），同一段最多 5 个
+               - 同一句尽量只放 1 个目标词；两个同句也可接受，但不要连续两句都这样
+               - 不要让连续两段的开头都是目标词所在的句子——刻意感来自重复套路，不来自某个词的位置
+               - 必须承担实际语义（限定、因果、评价、转折）；不得为让它出现而硬造分句、
+                 插入与论点无关的内容，或改变段落论点去迁就某个词
+               - 必须用在目标词固有的搭配里（动词与介词、形容词与名词都要合习惯）；
+                 宁可整句改写，也不要造 "deteriorate in public trust" 这类别扭搭配
+               - 与本段论证不合的词，安排到别的段落，而不是扭曲论证
+            6. 语言：难度 {difficulty}，正文约 {length} 词（4 段，每段 80~100 词，合计 340~380 词）；
+               同一实词不得在相邻两句重复；避免 very / really / a lot of 这类口语表达；
+               句长要有变化，不要连续三句同一句式
 
             【命题要求（核心：真题式干扰项设计）】
-            5. 出 {quizCount} 道四选一单选题，其中至少 {targetQuizCount} 道考察目标词
-            6. 正确选项与原文表述必须构成【同义改写关系】：意思相同但用词/句式不同，
+            7. 出 {quizCount} 道四选一单选题，其中至少 {targetQuizCount} 道考察目标词
+            8. 正确选项与原文表述必须构成【同义改写关系】：意思相同但用词或句式不同，
                禁止直接抄原文原句作为正确选项
-            7. 干扰项设计规范：
+            9. 干扰项设计规范：
                - 至少 1 个干扰项使用【原词复现】陷阱：包含原文词眼但语义错误或偷换概念
                - 至少 1 个干扰项为【过度推断】：超出原文信息范围
                - 干扰项之间不可互相矛盾到一眼排除
-            8. 每题标注 evidence：从正文逐字摘录能支撑答案的句子
-            9. 每题标注 relatedWords：该题考察的目标词（数组，可为空）
+            10. 每题标注 evidence：从正文逐字摘录能支撑答案的句子
+            11. 每题标注 relatedWords：该题考察的目标词（数组，可为空）
+            12. 题干须覆盖不同层次：主旨、细节、推断、词义，不要全部问细节
 
             【输出（严格 JSON，不加任何多余文本）】
-            {"title":"文章标题",
-             "passage":"正文",
+            先写提纲再写正文，字段顺序必须是 outline → title → passage → questions：
+            {"outline":["第1段：现象与论点","第2段：成因","第3段：代价或反方","第4段：结论"],
+             "title":"文章标题",
+             "passage":"正文（4 段，段间用空行分隔）",
              "questions":[
                {"stem":"题干",
                 "options":[{"key":"A","text":"..."},{"key":"B","text":"..."},
@@ -101,11 +129,46 @@ public class GeneratePipeline {
                 "relatedWords":["resilience"],
                 "explanation":"解析：说明正确项如何同义改写原文、各干扰项错在哪"}]}
 
-            【自查后再输出】目标词全部出现；evidence 逐字来自正文；正确项非原文原句；
-            JSON 合法且 answer 与 options 匹配。""";
+            【自查后再输出】目标词全部出现（一个都不能少）、未扎堆；每段有主题句且段内句子都在支撑它；
+            具体信息不少于 2 处；evidence 逐字来自正文；正确项非原文原句；JSON 合法且 answer 与 options 匹配。""";
 
     /** 目标词（选词模式 wordId 非空；探索模式 wordId=null 不进生词本） */
     public record TargetWord(String text, String definition, Long wordId) {}
+
+    /**
+     * 主题池：随机指定一个具体议题，避免每篇都是泛泛的“科技/教育”大帽子。
+     * 题材具体，文章才容易写出真题那种“有事件、有数据、有争议”的质感。
+     */
+    private static final List<String> TOPICS = List.of(
+            "城市交通与公共空间", "在线教育与注意力", "科学研究与公共信任",
+            "能源转型与地方经济", "人工智能与就业结构", "公共卫生与个人自由",
+            "算法推荐与信息环境", "人口老龄化与照护体系", "农业与食品供应链",
+            "博物馆与文化记忆", "体育商业化", "语言的消亡与保护");
+
+    /** 一次给 3 个候选议题，让模型挑最契合目标词的，避免为贴题硬塞词 */
+    private String pickTopic() {
+        List<String> pool = new ArrayList<>(TOPICS);
+        Collections.shuffle(pool, ThreadLocalRandom.current());
+        return String.join("、", pool.subList(0, 3));
+    }
+
+    /** 词序打乱：模型容易照着给定顺序把词逐个塞进句子，打乱后更容易自然分布 */
+    private List<TargetWord> shuffled(List<TargetWord> targets) {
+        List<TargetWord> copy = new ArrayList<>(targets);
+        Collections.shuffle(copy, ThreadLocalRandom.current());
+        return copy;
+    }
+
+    /** 不同难度档的正文长度：越高越接近真题篇幅 */
+    private int lengthFor(String difficulty) {
+        int base = articleLength > 0 ? articleLength : 350;
+        return switch (difficulty == null ? "" : difficulty) {
+            case "CET4" -> Math.min(base, 300);
+            case "KAOYAN" -> Math.max(base, 380);
+            case "TOEFL" -> Math.max(base, 400);
+            default -> base;                    // CET6 用配置值 350
+        };
+    }
 
     /**
      * 中文对照要求：追加在模板之后，因此不依赖数据库里的 Prompt 模板内容。
@@ -126,6 +189,8 @@ public class GeneratePipeline {
         List<Question> questions = new ArrayList<>();
         List<ArticleWord> articleWords = new ArrayList<>();
         double hitRatio;
+        /** 单段命中目标词数的最大值，用于判断是否“堆词” */
+        int maxWordsPerPara;
         Integer promptTokens;
         Integer completionTokens;
         /** 中文对照 JSON 数组；null 表示未产出或与段落数不符 */
@@ -155,11 +220,13 @@ public class GeneratePipeline {
             if (templateId != null) {
                 genTaskMapper.updateTemplate(taskId, templateId);
             }
-            String wordsBlock = renderWords(targets);
+            String wordsBlock = renderWords(shuffled(targets));
+            String topic = pickTopic();
             String basePrompt = template
                     .replace("{difficulty}", difficulty)
+                    .replace("{topic}", topic)
                     .replace("{words}", wordsBlock)
-                    .replace("{length}", String.valueOf(articleLength))
+                    .replace("{length}", String.valueOf(lengthFor(difficulty)))
                     .replace("{quizCount}", String.valueOf(quizCount))
                     .replace("{targetQuizCount}", String.valueOf(targetQuizCount))
                     + TRANSLATION_RULE;
@@ -167,6 +234,7 @@ public class GeneratePipeline {
             // ---- 2. 调用循环（1 + maxRetry 次，DD-三 5.3） ----
             String userPrompt = basePrompt;
             ParsedArticle best = null;
+            double bestScore = -1;
             for (int attempt = 1; attempt <= 1 + maxRetry; attempt++) {
                 LlmService.LlmResult r;
                 try {
@@ -185,19 +253,45 @@ public class GeneratePipeline {
                 }
                 p.promptTokens = r.promptTokens;
                 p.completionTokens = r.completionTokens;
-                if (p.hitRatio >= minHitRatio) {
+
+                int cap = paragraphWordCap(targets.size());
+                ParaDensity density = diagnoseParagraphs(p.passage, targets);
+                p.maxWordsPerPara = density.maxCount();
+                boolean evenly = density.maxCount() <= cap;
+                boolean clean = evenly && density.duplicated().isEmpty();
+                // 命中率是产品的核心承诺（目标词必须都出现），分布只是自然度加分项，
+                // 因此命中率放大 10 倍参与比较，同分时才看分布是否均匀
+                double score = p.hitRatio * 10 + (clean ? 1 : 0);
+                if (best == null || score > bestScore) {
                     best = p;
-                    break;                                  // 达标即用
+                    bestScore = score;
                 }
-                if (best == null || p.hitRatio > best.hitRatio) {
+                if (p.hitRatio >= minHitRatio && clean) {
                     best = p;
+                    break;                                  // 命中与分布都达标
                 }
-                // 命中不足（软校验 P-Q2）：缺失词加粗强调后重试
-                List<String> missed = missedWords(p);
-                if (!missed.isEmpty()) {
-                    userPrompt = basePrompt + "\n\n【重要】以下词本轮缺失，务必全部编入文章正文（允许常规词形变化）：\n"
-                            + String.join(", ", missed);
+
+                List<String> hints = new ArrayList<>();
+                if (p.hitRatio < minHitRatio) {
+                    List<String> missed = missedWords(p);
+                    if (!missed.isEmpty()) {
+                        hints.add("以下目标词没有出现，必须全部编入正文（允许常规词形变化）："
+                                + String.join("、", missed));
+                    }
                 }
+                if (!evenly) {
+                    hints.add("第 " + density.paraIndex() + " 段挤了 " + density.maxCount()
+                            + " 个目标词（每段上限 " + cap + " 个），请平均分到 4 段，尤其不要堆在最后一段");
+                }
+                if (!density.duplicated().isEmpty()) {
+                    hints.add("同一段内重复出现：" + String.join("、", density.duplicated())
+                            + "，请把重复的那个挪到别的段落");
+                }
+                if (hints.isEmpty()) {
+                    continue;
+                }
+                userPrompt = basePrompt + "\n\n【重要】" + String.join("；", hints)
+                        + "。结构、篇幅要求都不得以丢词为代价。";
             }
 
             if (best == null) {
@@ -212,6 +306,50 @@ public class GeneratePipeline {
     }
 
     // ---------- 渲染 ----------
+
+    /**
+     * 单段目标词上限：15 个词时是 5 个（4 段平均 3.75，留 1 个余量）。
+     * 词少时不低于 4，避免 5~8 个词也被判“扎堆”。
+     */
+    int paragraphWordCap(int targetCount) {
+        return Math.max(4, (int) Math.ceil(targetCount / 4.0) + 1);
+    }
+
+    /**
+     * 统计每个自然段命中的目标词个数，返回最大值。
+     *
+     * <p>模型有“把用不完的词堆在最后一段”的倾向，实测出现过一段塞 8 个词的情况，
+     * 读者一眼就能看出是词表。目标词分布属于可量化的硬指标，不该只靠提示词自觉。
+     */
+    int maxWordsPerParagraph(String passage, List<TargetWord> targets) {
+        return diagnoseParagraphs(passage, targets).maxCount();
+    }
+
+    /** 段落分布诊断：最密段序号（1 基）、该段命中的目标词数、同一段内重复出现的目标词 */
+    record ParaDensity(int paraIndex, int maxCount, List<String> duplicated) {}
+
+    ParaDensity diagnoseParagraphs(String passage, List<TargetWord> targets) {
+        if (passage == null || passage.isBlank() || targets == null || targets.isEmpty()) {
+            return new ParaDensity(0, 0, List.of());
+        }
+        String[] paras = passage.trim().split("\\n\\s*\\n");
+        int max = 0;
+        int maxIdx = 0;
+        List<String> dups = new ArrayList<>();
+        for (int i = 0; i < paras.length; i++) {
+            int present = 0;
+            for (TargetWord t : targets) {
+                int hits = Stemmer.findOccurrences(paras[i], t.text()).size();
+                if (hits > 0) present++;
+                if (hits >= 2) dups.add(t.text() + "（第" + (i + 1) + "段）");
+            }
+            if (present > max) {
+                max = present;
+                maxIdx = i + 1;
+            }
+        }
+        return new ParaDensity(maxIdx, max, dups);
+    }
 
     String renderWords(List<TargetWord> targets) {
         StringBuilder sb = new StringBuilder();
@@ -298,6 +436,7 @@ public class GeneratePipeline {
                 p.articleWords.add(aw);
             }
             p.hitRatio = targets.isEmpty() ? 0 : (double) hitCount / targets.size();
+            p.maxWordsPerPara = maxWordsPerParagraph(p.passage, targets);
 
             // 中文对照：段落数一致才采纳，否则丢弃（不影响文章与题目）
             p.translationsJson = parseTranslations(root, p.passage);

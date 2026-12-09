@@ -31,8 +31,9 @@ lexiverse:
     api-key: ${DEEPSEEK_API_KEY:}
     timeout-seconds: ${LEXIVERSE_LLM_TIMEOUT:120}
   generate:
-    max-retry: 2
-    min-hit-ratio: 0.8
+    # 目标词必须全覆盖（15 词时 0.95 约等于最多丢 1 个），配合重试把漏词补回来
+    max-retry: 3
+    min-hit-ratio: 0.95
     article-length: 350
     default-difficulty: CET6
     explore-count-default: 18

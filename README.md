@@ -4,7 +4,7 @@
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-66%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-79%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 **在线演示**：http://47.111.175.255 （阿里云轻量服务器，可直接注册试用）
@@ -99,10 +99,17 @@ cp .env.example .env
 mysql -u root -p < backend/src/main/resources/db/schema_v2.sql
 # 中文对照字段
 mysql -u root -p lexiverse < backend/src/main/resources/db/upgrade_v3_translation.sql
+# 内置词库（探索模式要用，CET4/CET6/考研/托福 共 1.2 万词）
+mysql -u root -p lexiverse < backend/scripts/syllabus_seed.sql
 ```
 
-> `schema_v2.sql` 自带 `CREATE DATABASE` 和 `USE lexiverse`，直接执行即可。
-> 两个脚本都用了 `CREATE TABLE IF NOT EXISTS`，**先执行旧版会把表占住，导致后续补列失效**——这是实际踩过的坑。
+> `schema_v2.sql` 自带 `CREATE DATABASE` 和 `USE lexiverse`，直接执行即可，其种子数据已包含
+> `article_quiz_v3` 提示词。
+>
+> **老库升级**（已有数据、不想重建）只跑增量脚本，都只改数据不改结构：
+> `upgrade_v3_translation.sql`（补中文对照字段）、`upgrade_prompt_v3.sql`（提示词升到 v3，幂等）。
+>
+> 建库脚本都用了 `CREATE TABLE IF NOT EXISTS`，**先执行旧版会把表占住，导致后续补列失效**——这是实际踩过的坑。
 
 ### 3. 启动
 
@@ -143,15 +150,16 @@ SPRING_PROFILES_ACTIVE=prod java -jar backend/target/lexiverse-backend-0.1.0.jar
 
 ```bash
 cd backend
-mvn test        # 60 个用例，约 3 秒
+mvn test        # 79 个用例，约 3 秒
 ```
 
 | 测试类 | 用例 | 覆盖 |
 |---|---|---|
-| `StemmerTest` | 13 | 词干还原、词形命中、误命中防护 |
+| `StemmerTest` | 14 | 词干还原、词形命中、误命中防护 |
 | `Sm2ServiceTest` | 12 | 复习调度、easiness 边界、掌握判定 |
-| `ArticleServiceTest` | 11 | **答案脱敏**、脏数据容错 |
-| `GeneratePipelineTest` | 24 | 命中率、evidence 逐字校验、标记注入 |
+| `ArticleServiceTest` | 13 | **答案脱敏**、脏数据容错 |
+| `GeneratePipelineTest` | 34 | 命中率、evidence 逐字校验、标记注入、目标词分布 |
+| `AnswerRebalanceTest` | 6 | 正确选项位置均衡、解析字母重映射 |
 
 CI 在每次 push 自动运行，并额外做前端 `vue-tsc` 类型检查与生产构建。
 

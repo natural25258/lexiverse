@@ -361,4 +361,88 @@ class GeneratePipelineTest {
         assertThat(mapper.readTree(options).isArray()).isTrue();
         assertThat(mapper.readTree(options)).hasSize(4);
     }
+
+    // ---------- 目标词分布（防堆词） ----------
+
+    @Test
+    @DisplayName("单段上限：15 个词给 5 个余量，词少时不低于 4")
+    void paragraphWordCap() {
+        assertThat(pipeline.paragraphWordCap(15)).isEqualTo(5);
+        assertThat(pipeline.paragraphWordCap(18)).isEqualTo(6);
+        assertThat(pipeline.paragraphWordCap(5)).isEqualTo(4);
+        assertThat(pipeline.paragraphWordCap(3)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("maxWordsPerParagraph 取各段命中数的最大值")
+    void maxWordsPerParagraphCounts() {
+        String passage = "They advocate for change every year.\n\n"
+                + "The incentives were arbitrary and the scrutiny was profound.";
+        List<GeneratePipeline.TargetWord> targets = List.of(
+                new GeneratePipeline.TargetWord("advocate", null, 1L),
+                new GeneratePipeline.TargetWord("incentive", null, 2L),
+                new GeneratePipeline.TargetWord("arbitrary", null, 3L),
+                new GeneratePipeline.TargetWord("scrutiny", null, 4L),
+                new GeneratePipeline.TargetWord("profound", null, 5L));
+
+        assertThat(pipeline.maxWordsPerParagraph(passage, targets)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("词形变化也算命中：advocates / incentives 都归到原词")
+    void maxWordsPerParagraphInflections() {
+        String passage = "Advocates pushed hard.\n\nNothing here.";
+        List<GeneratePipeline.TargetWord> targets =
+                List.of(new GeneratePipeline.TargetWord("advocate", null, 1L));
+
+        assertThat(pipeline.maxWordsPerParagraph(passage, targets)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("空正文或空词表返回 0，不抛异常")
+    void maxWordsPerParagraphEmpty() {
+        List<GeneratePipeline.TargetWord> targets =
+                List.of(new GeneratePipeline.TargetWord("advocate", null, 1L));
+
+        assertThat(pipeline.maxWordsPerParagraph("", targets)).isZero();
+        assertThat(pipeline.maxWordsPerParagraph(PASSAGE, List.of())).isZero();
+        assertThat(pipeline.maxWordsPerParagraph(null, targets)).isZero();
+    }
+
+    @Test
+    @DisplayName("诊断能指出最挤的是第几段，以及同段重复的词")
+    void diagnoseDensestParagraph() {
+        String passage = "An arbitrary claim.\n\n"
+                + "Ambiguity plus reluctance.\n\n"
+                + "Scrutiny, incentive and a second incentive, plus resilience and consensus.\n\n"
+                + "Plausible enough.";
+        List<GeneratePipeline.TargetWord> targets = List.of(
+                new GeneratePipeline.TargetWord("arbitrary", null, 1L),
+                new GeneratePipeline.TargetWord("ambiguity", null, 2L),
+                new GeneratePipeline.TargetWord("reluctant", null, 3L),
+                new GeneratePipeline.TargetWord("scrutiny", null, 4L),
+                new GeneratePipeline.TargetWord("incentive", null, 5L),
+                new GeneratePipeline.TargetWord("resilience", null, 6L),
+                new GeneratePipeline.TargetWord("consensus", null, 7L),
+                new GeneratePipeline.TargetWord("plausible", null, 8L));
+
+        GeneratePipeline.ParaDensity d = pipeline.diagnoseParagraphs(passage, targets);
+        assertThat(d.paraIndex()).isEqualTo(3);
+        assertThat(d.maxCount()).isEqualTo(4);
+        assertThat(d.duplicated()).containsExactly("incentive（第3段）");
+    }
+
+    @Test
+    @DisplayName("分布均匀且无同段重复时，诊断的 duplicated 为空")
+    void diagnoseCleanPassage() {
+        String passage = "They advocate loudly.\n\nThe scrutiny was profound.";
+        List<GeneratePipeline.TargetWord> targets = List.of(
+                new GeneratePipeline.TargetWord("advocate", null, 1L),
+                new GeneratePipeline.TargetWord("scrutiny", null, 2L),
+                new GeneratePipeline.TargetWord("profound", null, 3L));
+
+        GeneratePipeline.ParaDensity d = pipeline.diagnoseParagraphs(passage, targets);
+        assertThat(d.paraIndex()).isEqualTo(2);
+        assertThat(d.duplicated()).isEmpty();
+    }
 }

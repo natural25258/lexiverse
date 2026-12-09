@@ -53,6 +53,14 @@ class StemmerTest {
         assertThat(Stemmer.matches("run", "running")).isTrue();
     }
 
+    @Test
+    @DisplayName("H7 undermine / under 不命中（纯前缀不是同一词，实测出现过 [[Under]] 误标）")
+    void h7_undermine_vs_under() {
+        assertThat(Stemmer.matches("undermine", "Under")).isFalse();
+        assertThat(Stemmer.findOccurrences("Under such conditions, it may undermine trust.", "undermine"))
+                .containsExactly("undermine");
+    }
+
     // ---------- 词干还原本身 ----------
 
     @Test

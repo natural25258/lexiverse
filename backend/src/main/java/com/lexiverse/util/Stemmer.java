@@ -8,8 +8,9 @@ import java.util.regex.Pattern;
  *
  * 命中规则：文章 token 与目标词分别做词干还原后：
  *   ① 完全相等；或
- *   ② 一方是另一方的前缀，且较短一方长度 ≥ 4（覆盖 advocated/advocate 这类
- *      去 ed 后词尾差异，同时避免 cat/catastrophe 误命中）
+ *   ② 一方是另一方的前缀，且较短一方长度 ≥ 4、两者长度差 ≤ 2
+ *      （覆盖 advocated/advocate 这类去 ed 后的词尾差异；
+ *       长度差限制是为了挡掉 undermine/under、careless/care 这类纯前缀误命中）
  *
  * 设计测试用例对照：
  *   H1 advocate  / advocated      → 命中（前缀容错）
@@ -18,6 +19,7 @@ import java.util.regex.Pattern;
  *   H4 resilience / resilient     → 不命中
  *   H5 less      / careless       → 不命中（ss 不剥）
  *   H6 run       / running        → 命中（ing 剥除 + 双写辅音修复）
+ *   H7 undermine / under          → 不命中（长度差 5，纯前缀不算命中）
  */
 public final class Stemmer {
 
@@ -75,6 +77,8 @@ public final class Stemmer {
     public static boolean matches(String target, String tokenInText) {
         String a = stem(target), b = stem(tokenInText);
         if (a.equals(b)) return true;
+        // 长度差限制：undermine(9) / under(5) 这种纯前缀不是同一词，长度差 5 > 2 直接挡掉
+        if (Math.abs(a.length() - b.length()) > 2) return false;
         if (a.length() >= 4 && b.startsWith(a)) return true;
         if (b.length() >= 4 && a.startsWith(b)) return true;
         return false;
