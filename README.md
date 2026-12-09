@@ -70,7 +70,7 @@ flowchart TD
 | 后端 | Spring Boot 3.2 · MyBatis（全注解，无 XML）· MySQL 8 · Java 17 |
 | LLM | DeepSeek（OpenAI 兼容协议），JDK 原生 `HttpClient`，无重框架依赖 |
 | 前端 | Vue 3 · Vite · TypeScript · Pinia · Element Plus |
-| 测试 | JUnit 5 · AssertJ · Mockito（60 个用例） |
+| 测试 | JUnit 5 · AssertJ · Mockito（54 个用例） |
 | CI | GitHub Actions（后端测试 + 前端类型检查与构建） |
 
 ---
