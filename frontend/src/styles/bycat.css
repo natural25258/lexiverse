@@ -364,3 +364,6 @@ body.bc .dash { width: 100%; }
 @media (max-width: 640px) {
   .bc-display { filter: none; -webkit-text-stroke: .4px currentColor; text-shadow: none; }
 }
+
+/* 用 <button> 当链接时去掉系统边框，只留红笔底线 */
+button.bc-link { border: 0; border-bottom: 1px solid var(--bc-pen); background: none; font: inherit; font-size: 13px; }
