@@ -29,6 +29,8 @@ body.bc {
   --bc-green: #3D5A2A;
   --bc-display: 'ZCOOL KuaiLe', 'Kaiti SC', 'KaiTi', serif;
   --bc-hand: 'Caveat', 'Kaiti SC', serif;
+  /* 手写的歪斜幅度，手机端会调小 */
+  --bc-jit: 1;
 
   background: var(--bc-paper);
   color: var(--bc-ink);
@@ -106,13 +108,14 @@ body.bc .aurora { display: none; }
   display: inline-block;
   animation: bc-ink-in .24s cubic-bezier(.22, 1, .36, 1) both;
 }
-.bc-jitter > span:nth-child(3n) { transform: rotate(-5.2deg) translateY(4px) scale(1.03); }
-.bc-jitter > span:nth-child(3n+1) { transform: rotate(4.2deg) translateY(-5px) scale(.95); }
-.bc-jitter > span:nth-child(4n) { transform: rotate(2.2deg) translateY(5px) scale(1.06); }
-.bc-jitter > span:nth-child(5n) { transform: rotate(-3.4deg) translateY(-5px) scale(.96); }
-.bc-jitter > span:nth-child(7n) { transform: rotate(5deg) translateY(2px) scale(1.02); }
-.bc-jitter > span:nth-child(8n) { transform: rotate(-1.6deg) translateY(-4px) scale(1.05); }
-.bc-jitter > span:nth-child(9n) { transform: rotate(6deg) translateY(3px) scale(.97); }
+/* 歪的幅度跟字号走：手机上字号小了，歪同样角度就会互相压 */
+.bc-jitter > span:nth-child(3n) { transform: rotate(calc(-5.2deg * var(--bc-jit))) translateY(calc(4px * var(--bc-jit))) scale(1.03); }
+.bc-jitter > span:nth-child(3n+1) { transform: rotate(calc(4.2deg * var(--bc-jit))) translateY(calc(-5px * var(--bc-jit))) scale(.96); }
+.bc-jitter > span:nth-child(4n) { transform: rotate(calc(2.2deg * var(--bc-jit))) translateY(calc(5px * var(--bc-jit))) scale(1.05); }
+.bc-jitter > span:nth-child(5n) { transform: rotate(calc(-3.4deg * var(--bc-jit))) translateY(calc(-5px * var(--bc-jit))) scale(.97); }
+.bc-jitter > span:nth-child(7n) { transform: rotate(calc(5deg * var(--bc-jit))) translateY(calc(2px * var(--bc-jit))) scale(1.02); }
+.bc-jitter > span:nth-child(8n) { transform: rotate(calc(-1.6deg * var(--bc-jit))) translateY(calc(-4px * var(--bc-jit))) scale(1.04); }
+.bc-jitter > span:nth-child(9n) { transform: rotate(calc(6deg * var(--bc-jit))) translateY(calc(3px * var(--bc-jit))) }
 .bc-jitter > span.flat { transform: none; }
 .bc-jitter > span:nth-child(2) { animation-delay: .015s; }
 .bc-jitter > span:nth-child(3) { animation-delay: .03s; }
@@ -352,3 +355,12 @@ body.bc .aurora { display: none; }
 /* 页面外壳：铺满视口再居中，避免父级 flex 的居中把宽度压成内容宽 */
 body.bc .auth,
 body.bc .dash { width: 100%; }
+
+@media (max-width: 640px) {
+  body.bc { --bc-jit: .42; }
+}
+
+/* 小屏上滤镜会把笔画糊成一团，直接用原字重 */
+@media (max-width: 640px) {
+  .bc-display { filter: none; -webkit-text-stroke: .4px currentColor; text-shadow: none; }
+}
