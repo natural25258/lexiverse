@@ -163,6 +163,8 @@ public class GenerateService {
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("taskId", taskIdHolder[0]);
+        // 前端在等待页把目标词逐词写出来，避免盯着进度条干等
+        data.put("words", targets.stream().map(GeneratePipeline.TargetWord::text).toList());
         if (supplemented > 0) {
             data.put("supplemented", supplemented);
             data.put("supplementFrom", supplementFrom);

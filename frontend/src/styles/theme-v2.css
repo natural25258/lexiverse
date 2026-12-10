@@ -40,6 +40,10 @@
   --red-wrong:      #C7514B;
   --green-ok:       #2E8B72;
 
+  /* 批改笔触：只用于「判分 / 收藏 / 到期」这类学习反馈，不做装饰 */
+  --pen-red:        #6E2A34;
+  --pen-green:      #3D5A2A;
+
   --radius-card:    24px;
   --radius-dialog:  24px;
 

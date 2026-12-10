@@ -14,8 +14,12 @@
         :class="optionClass(opt.key)" @click="pick(opt.key)">
         <span class="opt-key">{{ opt.key }}</span>
         <span class="opt-text">{{ opt.text }}</span>
-        <span v-if="mode === 'review' && opt.key === q.answer" class="opt-mark ok">正确</span>
-        <span v-else-if="mode === 'review' && opt.key === myChoice && !isCorrect" class="opt-mark bad">你的选择</span>
+        <span v-if="mode === 'review' && opt.key === q.answer" class="opt-ink">
+          <BrushMark kind="check" tone="green" :size="18" :delay="(q.seq || 0) * 110" label="正确答案" />
+        </span>
+        <span v-else-if="mode === 'review' && opt.key === myChoice && !isCorrect" class="opt-ink">
+          <BrushMark kind="cross" :size="18" :delay="(q.seq || 0) * 110 + 70" label="你的选择，答错" />
+        </span>
       </div>
     </div>
 
@@ -38,6 +42,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BrushMark from './BrushMark.vue'
 
 const props = defineProps<{
   q: any
@@ -108,13 +113,13 @@ function pick(key: string) {
   letter-spacing: .04em;
 }
 .q-flag {
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 9px;
   border-radius: 999px;
   font-weight: 600;
 }
 .q-flag.ok { color: var(--brand); background: var(--brand-soft); }
-.q-flag.bad { color: var(--red-wrong); background: rgba(199, 81, 75, .1); }
+.q-flag.bad { color: var(--pen-red); background: rgba(110, 42, 52, .09); }
 .q-flag.miss { color: var(--amber-warn); background: rgba(200, 135, 27, .12); }
 
 .q-stem {
@@ -174,6 +179,7 @@ function pick(key: string) {
 .opt-mark { flex: none; font-size: 11px; font-weight: 600; padding-top: 2px; }
 .opt-mark.ok { color: var(--brand); }
 .opt-mark.bad { color: var(--red-wrong); }
+.opt-ink { flex: none; margin-top: 2px; }
 
 .evidence {
   margin-top: 14px;

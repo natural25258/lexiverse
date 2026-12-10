@@ -68,10 +68,11 @@
       </GlassCard>
     </div>
 
-    <!-- 当前任务：流动边框（禁用转圈圈） -->
+    <!-- 当前任务：把目标词一笔一笔写出来，填满等待 -->
     <GlassCard v-if="genStore.activeTaskId" class="gen-pulse running-card mt-24">
-      <div class="running-text">DeepSeek 正在创作…</div>
-      <div class="sub-text mt-8">文章 + 5 道真题式选择题，通常需要 30~60 秒，完成后自动跳转</div>
+      <div class="running-text">正在为你写这一篇</div>
+      <WriteWords class="ww-block" :words="genWords"
+        hint="文章 + 5 道真题式选择题，通常需要 30~60 秒，完成后自动跳转" />
     </GlassCard>
 
     <!-- 历史任务 -->
@@ -122,6 +123,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import GlassCard from '../components/GlassCard.vue'
+import WriteWords from '../components/WriteWords.vue'
 import { useGenStore } from '../stores/generate'
 import { useAuthStore } from '../stores/auth'
 import { wordApi, genApi, syllabusApi, dashApi } from '../api'
@@ -146,6 +148,8 @@ const syllabusText = ref('')
 const uploading = ref(false)
 const uploadCount = ref<number | null>(null)
 const fileInput = ref<HTMLInputElement>()
+/** 等待期间逐词"写"出来的目标词（后端 start 接口返回，选词/探索都有） */
+const genWords = ref<string[]>([])
 
 const selected = computed(() => new Set(picked.value))
 const manualCount = computed(() => picked.value.length)
@@ -207,6 +211,8 @@ async function startPick() {
   }
   try {
     const data: any = await genApi.start({ wordIds: [...selected.value] })
+    genWords.value = data.words
+      || words.value.filter((w: any) => selected.value.has(w.id)).map((w: any) => w.text)
     genStore.startPolling(data.taskId)
     quotaUsed.value += 1
   } catch (e) {
@@ -221,6 +227,7 @@ async function startExplore() {
       difficulty: exploreDiff.value,
       count: exploreCount.value,
     })
+    genWords.value = data.words || []
     genStore.startPolling(data.taskId)
     quotaUsed.value += 1
     if (data.supplemented) {
@@ -293,6 +300,7 @@ function shortTime(s: string) {
 .form-row { display: flex; align-items: center; justify-content: space-between; }
 .custom-tip { display: flex; align-items: center; gap: 8px; }
 .running-card { padding: 24px; text-align: center; }
+.ww-block { margin-top: 10px; }
 .running-text { color: var(--brand); font-size: 17px; font-weight: 600; }
 .sec-title { font-size: 18px; color: var(--ink); margin: 0; }
 .task-list { padding: 12px; display: flex; flex-direction: column; gap: 8px; }

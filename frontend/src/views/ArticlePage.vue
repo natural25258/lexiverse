@@ -147,6 +147,7 @@
               <div class="score-card">
                 <span class="score">{{ reviewScore }}</span>
                 <span class="sub-text">分 · 用时 {{ reviewDuration }}</span>
+                <InkStamp class="score-stamp" text="已批" :delay="140" />
               </div>
               <QuestionItem v-for="q in questions" :key="q.id" :q="q" mode="review"
                 :myChoice="myChoiceOf(q.id)" @locate="locateEvidence" />
@@ -208,6 +209,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GlassCard from '../components/GlassCard.vue'
 import QuestionItem from '../components/QuestionItem.vue'
+import InkStamp from '../components/InkStamp.vue'
 import { articleApi, genApi, quizApi, wordApi, reviewApi } from '../api'
 import { errMsg } from '../api/http'
 import { useArticleStore } from '../stores/article'
@@ -1151,7 +1153,8 @@ async function batchReview() {
   color: var(--brand); padding: 10px; text-align: center; cursor: pointer;
   border: 1px dashed var(--line); border-radius: 10px;
 }
-.score-card { text-align: center; padding: 8px 0 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 16px; }
+.score-card { position: relative; text-align: center; padding: 8px 0 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 16px; }
+.score-stamp { position: absolute; right: 4px; top: 10px; }
 .score { color: var(--green-ok); font-size: 36px; font-weight: 700; }
 .wrong-bar { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .choice-list { display: flex; flex-direction: column; gap: 12px; }

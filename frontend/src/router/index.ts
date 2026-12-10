@@ -11,6 +11,9 @@ const router = createRouter({
     { path: '/history', component: () => import('../views/History.vue') },
     { path: '/article/:id', component: () => import('../views/ArticlePage.vue') },
     { path: '/article/:id/quiz', component: () => import('../views/ArticlePage.vue') },
+    ...(import.meta.env.DEV
+      ? [{ path: '/dev/brush', component: () => import('../views/dev/BrushPreview.vue'), meta: { public: true } }]
+      : []),
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior() {
