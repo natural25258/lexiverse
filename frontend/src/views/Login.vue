@@ -13,12 +13,12 @@
       <section class="pane">
         <p class="bc-eyebrow">CET6 · 每天十分钟</p>
 
-        <HandTitle class="hero-title" tag="h1" text="把生词，" />
+        <h1 class="hero-title">
+          <renzhen-write writer="sprout" size="50" width="420" lead="1.05">把生词，</renzhen-write>
+        </h1>
         <div class="bc-under under-wrap">
-          <HandTitle class="hero-title" tag="div" text="读成故事。" />
-          <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
-            <path pathLength="1" d="M4 7 C 56 3, 116 9, 196 4" />
-          </svg>
+          <renzhen-write writer="sprout" size="50" width="420" lead="1.05">读成故事。</renzhen-write>
+          <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 7 C 56 3, 116 9, 196 4" /></svg>
         </div>
 
         <p class="lead">登录后接着读你昨天那篇，手机上看到的进度也在。到期词会在首页等你。</p>
@@ -70,7 +70,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import HandTitle from '../components/HandTitle.vue'
 import DoodleDesk from '../components/DoodleDesk.vue'
 import { useAuthStore } from '../stores/auth'
 import { errMsg } from '../api/http'
@@ -124,7 +123,9 @@ async function submit() {
   padding: 12px 0;
 }
 
-.hero-title { font-size: 60px; }
+.hero-title { margin: 0; line-height: 1.05; }
+.hero-title renzhen-write,
+.under-wrap renzhen-write { display: block; line-height: 1.05; }
 .under-wrap { display: inline-block; padding-bottom: 10px; }
 /* 下划线用 viewBox 单位：440px 宽时放大 2.2 倍，1.1 ≈ 2.4px */
 .under-wrap svg path { stroke-width: 1.1; }

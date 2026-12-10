@@ -2,7 +2,16 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue({
+      template: {
+        compilerOptions: {
+          // 认真体插件提供的自定义元素，交给浏览器定义
+          isCustomElement: (tag) => tag === 'renzhen-write',
+        },
+      },
+    }),
+  ],
   build: {
     // 关键：默认压缩会把 @media (max-width: 992px) 改写成
     // @media (width<=992px)（Media Queries Level 4 范围语法），

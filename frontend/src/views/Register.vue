@@ -12,9 +12,11 @@
     <main class="reg">
       <p class="bc-eyebrow">第一次来 · 三步就能开工</p>
 
-      <HandTitle class="hero-title" tag="h1" text="先存词，" />
+      <h1 class="hero-title">
+        <renzhen-write writer="sprout" size="46" width="400" lead="1.05">先存词，</renzhen-write>
+      </h1>
       <div class="bc-under under-wrap">
-        <HandTitle class="hero-title" tag="div" text="再读文章。" />
+        <renzhen-write writer="sprout" size="46" width="400" lead="1.05">再读文章。</renzhen-write>
         <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
           <path pathLength="1" d="M4 7 C 56 3, 116 9, 196 4" />
         </svg>
@@ -71,7 +73,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import HandTitle from '../components/HandTitle.vue'
 import { authApi } from '../api'
 import { errMsg } from '../api/http'
 
@@ -120,7 +121,9 @@ async function submit() {
 
 .reg { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 18px 0 22px; }
 
-.hero-title { font-size: 46px; margin: 0; }
+.hero-title { margin: 0; line-height: 1.05; }
+.hero-title renzhen-write,
+.under-wrap renzhen-write { display: block; line-height: 1.05; }
 .under-wrap { display: inline-block; padding-bottom: 10px; }
 .reg .bc-eyebrow { margin-bottom: 12px; }
 

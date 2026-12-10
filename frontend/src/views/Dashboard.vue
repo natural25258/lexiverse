@@ -4,8 +4,7 @@
       <div class="head-main">
         <p class="bc-eyebrow">NO.002 — {{ dateLine }}</p>
         <h1 class="hero-line">
-          <HandTitle tag="span" :text="greeting + '，'" />
-          <span class="latin">{{ auth.nickname || auth.username }}</span><span class="flat">。</span>
+          <renzhen-write class="hero-hand" writer="sprout" size="40" width="560" lead="1.05">{{ greeting }}，{{ auth.nickname || auth.username }}。</renzhen-write>
         </h1>
         <p class="lead">
           <template v-if="dueWords.length">
@@ -88,7 +87,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import HandTitle from '../components/HandTitle.vue'
+// 标题由认真体插件 <renzhen-write> 现场书写
 import { useAuthStore } from '../stores/auth'
 import { useGenStore } from '../stores/generate'
 import { dashApi, wordApi, genApi } from '../api'
@@ -213,6 +212,7 @@ function barWidth(a: any) {
   text-shadow: 1px 1px 0 rgba(29, 27, 24, .16);
 }
 .hero-line .bc-display { display: inline; -webkit-text-stroke: 0; text-shadow: none; }
+.hero-hand { display: inline-block; vertical-align: baseline; margin-right: 6px; }
 .hero-line .latin { font-family: 'Inter', 'PingFang SC', system-ui, sans-serif; font-weight: 500; font-size: .8em; letter-spacing: -.02em; }
 .hero-line .flat { display: inline-block; }
 
