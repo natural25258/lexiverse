@@ -180,6 +180,59 @@ function onCommand(cmd: string) {
 </script>
 
 <style scoped>
+/* ============ bycat 纸面（仅 body.bc 页面） ============ */
+body.bc .topbar {
+  background: transparent;
+  border-bottom: 1px solid var(--bc-hair);
+  backdrop-filter: none;
+}
+body.bc .topbar-inner { max-width: 1240px; padding: 0 40px; height: 68px; }
+@media (max-width: 900px) {
+  body.bc .topbar-inner { padding: 0 20px; }
+}
+body.bc .logo {
+  font-family: var(--bc-display);
+  font-size: 24px;
+  letter-spacing: .04em;
+  color: var(--bc-ink);
+  -webkit-text-stroke: .4px currentColor;
+}
+body.bc .main-nav { gap: 22px; }
+body.bc .nav-item {
+  padding: 2px 0;
+  border-radius: 0;
+  color: var(--bc-ink-2);
+  font-size: 14px;
+  background: none;
+}
+body.bc .nav-item:hover { color: var(--bc-ink); background: none; }
+body.bc .nav-item.on {
+  color: var(--bc-ink);
+  background: none;
+  font-weight: 400;
+  box-shadow: inset 0 -2px 0 var(--bc-pen);
+}
+body.bc .search-box {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--bc-hair);
+  background: transparent;
+  padding: 6px 0;
+}
+body.bc .search-box:hover,
+body.bc .search-box:focus-within { background: transparent; box-shadow: none; border-color: var(--bc-ink); }
+body.bc .search-panel { border-radius: 0; border: 1px solid var(--bc-hair); box-shadow: 0 18px 40px rgba(29,27,24,.08); }
+body.bc .dict-word { font-family: var(--bc-display); font-weight: 400; font-size: 22px; }
+body.bc .user-chip { border-radius: 0; }
+body.bc .avatar {
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--bc-ink);
+  color: var(--bc-ink);
+  font-family: var(--bc-hand);
+  font-size: 15px;
+}
+
 /* ---------- 左：品牌 + 导航 ---------- */
 .brand-nav {
   justify-self: start;

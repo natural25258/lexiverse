@@ -7,6 +7,7 @@ import App from './App.vue'
 import router from './router'
 import './styles/theme-v2.css'
 import './style.css'
+import './styles/bycat.css'
 
 const app = createApp(App)
 

@@ -1,4 +1,9 @@
 <template>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <filter id="bc-ink" x="-8%" y="-8%" width="116%" height="116%">
+      <feMorphology operator="erode" radius="1.4" />
+    </filter>
+  </svg>
   <div class="aurora"></div>
   <TopBar v-if="showTopBar" />
   <router-view v-slot="{ Component }">

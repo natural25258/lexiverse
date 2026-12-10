@@ -1,37 +1,77 @@
 <template>
-  <div class="auth-wrap">
-    <GlassCard class="auth-card" radius="26px">
-      <div class="brand-row">
-        <span class="dot"></span>
-        <h1 class="brand">词境 LexiVerse</h1>
-      </div>
-      <p class="slogan">把生词放进你的语境里</p>
+  <div class="bc auth">
+    <header class="bc-top">
+      <router-link class="bc-brand" to="/">
+        <span class="zh">词境</span>
+        <span class="en">LexiVerse</span>
+      </router-link>
+      <span style="flex:1"></span>
+      <span class="bc-eyebrow">NO.001 — {{ year }}</span>
+    </header>
 
-      <form @submit.prevent="submit">
-        <el-input v-model="username" placeholder="用户名（3~20 位字母数字下划线）" size="large"
-          :disabled="loading" autocomplete="username" />
-        <el-input v-model="password" type="password" placeholder="密码（≥6 位）" size="large"
-          show-password class="mt-16" :disabled="loading" autocomplete="current-password"
-          @keyup.enter="submit" />
+    <main class="auth-main">
+      <section class="pane">
+        <p class="bc-eyebrow">CET6 · 每天十分钟</p>
 
-        <div v-if="error" class="error-box">{{ error }}</div>
+        <HandTitle class="hero-title" tag="h1" text="把生词，" />
+        <div class="bc-under under-wrap">
+          <HandTitle class="hero-title" tag="div" text="读成故事。" />
+          <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M4 7 C 56 3, 116 9, 196 4" />
+          </svg>
+        </div>
 
-        <button class="btn-cta submit" type="submit" :disabled="loading">
-          {{ loading ? '登录中…' : '登录' }}
-        </button>
-      </form>
+        <p class="lead">登录后接着读你昨天那篇，手机上看到的进度也在。到期词会在首页等你。</p>
 
-      <p class="switch">
-        没有账号？<router-link to="/register">去注册</router-link>
-      </p>
-    </GlassCard>
+        <form class="bc-form" @submit.prevent="submit">
+          <div class="bc-field">
+            <label class="bc-label" for="u">账号</label>
+            <el-input id="u" v-model="username" placeholder="小写字母或数字，登录用" size="large"
+              :disabled="loading" autocomplete="username" />
+          </div>
+          <div class="bc-field">
+            <label class="bc-label" for="p">密码</label>
+            <el-input id="p" v-model="password" type="password" placeholder="至少 6 位" size="large"
+              show-password :disabled="loading" autocomplete="current-password" @keyup.enter="submit" />
+          </div>
+
+          <label class="check">
+            <input v-model="remember" type="checkbox" class="check-input" />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><path pathLength="1" d="M3 8.4 C 4.6 10, 5.8 11.4, 6.6 12.2 C 8.4 9.4, 10.6 6, 13.4 3" /></svg>
+            </span>
+            这台电脑上记住我
+          </label>
+
+          <div v-if="error" class="err">{{ error }}</div>
+
+          <button class="bc-btn submit" type="submit" :disabled="loading">
+            {{ loading ? '登录中…' : '登录' }} <span v-if="!loading">→</span>
+          </button>
+
+          <p class="bc-meta switch">
+            还没有账号？<router-link class="bc-link" to="/register">去注册</router-link>
+          </p>
+        </form>
+      </section>
+
+      <section class="art" aria-hidden="true">
+        <DoodleDesk />
+      </section>
+    </main>
+
+    <footer class="auth-foot">
+      <span>今天由 <span class="who">认真的小学生</span> 值日</span>
+      <span>词库 12,226 · 服务正常 <span class="ok">✔</span></span>
+    </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import GlassCard from '../components/GlassCard.vue'
+import HandTitle from '../components/HandTitle.vue'
+import DoodleDesk from '../components/DoodleDesk.vue'
 import { useAuthStore } from '../stores/auth'
 import { errMsg } from '../api/http'
 
@@ -39,10 +79,15 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 
-const username = ref('')
+const username = ref((route.query.username as string) || '')
 const password = ref('')
+const remember = ref(true)
 const error = ref('')
 const loading = ref(false)
+const year = new Date().getFullYear()
+
+onMounted(() => document.body.classList.add('bc'))
+onBeforeUnmount(() => document.body.classList.remove('bc'))
 
 async function submit() {
   error.value = ''
@@ -57,7 +102,6 @@ async function submit() {
   loading.value = true
   try {
     await auth.login(username.value, password.value)
-    // L1：登录成功回跳原页
     const redirect = route.query.redirect as string
     router.push(redirect || '/')
   } catch (e) {
@@ -69,80 +113,58 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-wrap {
-  min-height: 100vh;
-  display: flex;
+.auth { min-height: 100vh; display: flex; flex-direction: column; padding: 0 40px; max-width: 1240px; margin: 0 auto; }
+
+.auth-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 64px;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  padding: 12px 0;
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 412px;
-  padding: 44px 40px 34px;
-  animation: auth-in .5s var(--ease) both;
-}
-@keyframes auth-in {
-  from { opacity: 0; transform: translateY(12px) scale(.99); }
-  to   { opacity: 1; transform: none; }
-}
+.hero-title { font-size: 60px; }
+.under-wrap { display: inline-block; padding-bottom: 10px; }
+/* 下划线用 viewBox 单位：440px 宽时放大 2.2 倍，1.1 ≈ 2.4px */
+.under-wrap svg path { stroke-width: 1.1; }
 
-.brand-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--warm);
-  animation: breathe 2.6s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%, 100% { transform: scale(1); opacity: .75; }
-  50%      { transform: scale(1.5); opacity: 1; }
-}
-.brand {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -.012em;
-  color: var(--brand);
-}
-.slogan {
-  text-align: center;
-  color: var(--ink-3);
-  margin: 10px 0 30px;
-  font-size: 14px;
-}
+.pane .bc-eyebrow { margin-bottom: 14px; }
 
-.submit {
-  width: 100%;
-  margin-top: 22px;
-  padding: 13px;
-  font-size: 16px;
-}
+.lead { color: var(--bc-ink-2); margin: 18px 0 30px; max-width: 34em; font-size: 15px; line-height: 1.8; }
 
-.error-box {
-  margin-top: 14px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  background: rgba(199, 81, 75, .08);
-  color: var(--red-wrong);
-  font-size: 13px;
-  line-height: 1.5;
-}
+/* 手绘复选框 */
+.check { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--bc-ink-2); cursor: pointer; margin: 4px 0 22px; width: max-content; }
+.check-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.check-box { width: 18px; height: 18px; border: 1.5px solid var(--bc-ink-2); position: relative; flex: none; }
+.check-box svg { position: absolute; inset: -4px; width: 24px; height: 24px; overflow: visible; }
+.check-box svg path { fill: none; stroke: var(--bc-pen); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .22s ease; }
+.check-input:checked + .check-box svg path { stroke-dashoffset: 0; }
+.check-input:focus-visible + .check-box { outline: 2px solid var(--bc-pen); outline-offset: 2px; }
 
-.switch {
-  text-align: center;
-  margin: 20px 0 0;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-.switch a {
-  color: var(--brand);
-  text-decoration: none;
-  font-weight: 600;
-}
-.switch a:hover { text-decoration: underline; }
+.err { margin-bottom: 16px; padding: 8px 12px; border-left: 2px solid var(--bc-pen); background: rgba(110, 42, 52, .06); color: var(--bc-pen); font-size: 13px; }
 
-@media (max-width: 480px) {
-  .auth-card { padding: 34px 24px 26px; }
+.submit { width: 240px; }
+.switch { margin-top: 18px; }
+
+.art { display: flex; justify-content: flex-end; }
+
+.auth-foot {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--bc-hair);
+  padding: 10px 0 12px;
+  font-size: 12px;
+  color: var(--bc-ink-3);
+}
+.who { font-family: var(--bc-display); font-size: 16px; color: var(--bc-ink-2); }
+.ok { color: var(--bc-green); }
+
+@media (max-width: 900px) {
+  .auth { padding: 0 20px; }
+  .auth-main { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 8px 0 16px; }
+  .hero-title { font-size: 40px; }
+  .art { display: none; }
+  .submit { width: 100%; }
 }
 </style>

@@ -1,117 +1,94 @@
 <template>
-  <div class="page">
-    <!-- 问候 -->
-    <header class="hello">
-      <div>
-        <h1 class="page-title">{{ greeting }}，{{ auth.nickname || auth.username }}</h1>
-        <p class="hello-sub">{{ dueWords.length ? '有几个词该复习了，别让它们凉掉。' : '今天没有到期词，可以读点新东西。' }}</p>
+  <div class="bc dash">
+    <header class="head">
+      <div class="head-main">
+        <p class="bc-eyebrow">NO.002 — {{ dateLine }}</p>
+        <h1 class="hero-line">
+          <HandTitle tag="span" :text="greeting + '，'" />
+          <span class="latin">{{ auth.nickname || auth.username }}</span><span class="flat">。</span>
+        </h1>
+        <p class="lead">
+          <template v-if="dueWords.length">
+            今天 <span class="bc-mark">{{ dueWords.length }} 个词</span> 到期，还有 {{ dash.articleTotal ?? 0 }} 篇文章在读。先从最短的那篇开始。
+          </template>
+          <template v-else>今天没有到期词，可以读点新东西。</template>
+        </p>
       </div>
-      <el-dropdown trigger="click" placement="bottom-end" @command="changeLevel">
-        <button class="level-pill" type="button" :disabled="levelSaving">
-          {{ LEVEL_LABEL[auth.difficulty] || auth.difficulty }}
-          <span class="level-caret">▾</span>
+
+      <div class="head-actions">
+        <button class="bc-btn" :disabled="generating" @click="dueWords.length ? genDue() : goGenerate()">
+          {{ generating ? '正在发起…' : (dueWords.length ? '一键编成文章' : '开始探索') }} <span v-if="!generating">→</span>
         </button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item
-              v-for="(label, key) in LEVEL_LABEL"
-              :key="key"
-              :command="key"
-              :disabled="key === auth.difficulty"
-            >{{ label }}</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+        <button class="bc-btn-ghost" @click="goGenerate">
+          {{ dueWords.length ? '自己挑词' : '生成中心' }}
+        </button>
+        <span class="bc-meta">预计 6 分钟</span>
+      </div>
     </header>
 
-    <!-- 主行动卡 -->
-    <GlassCard class="hero" :class="{ 'gen-pulse': dueLoading }">
-      <div class="hero-main">
-        <div class="hero-eyebrow">{{ dueWords.length ? '今日待复习' : '今日推荐' }}</div>
-
-        <h2 v-if="dueWords.length" class="hero-title">
-          <b>{{ dueWords.length }}</b> 个词等你再看一眼
-        </h2>
-        <h2 v-else class="hero-title">今天空着，正好读一篇</h2>
-
-        <p class="hero-desc">
-          {{ dueWords.length
-            ? '把它们编进一篇新文章，在语境里过一遍，比刷卡片记得牢。'
-            : '从你的难度档里随机抽词，生成一篇为你写的短文。' }}
-        </p>
-
-        <div v-if="dueWords.length" class="hero-words">
-          <span v-for="w in duePreview" :key="w.id" class="word-chip">{{ w.text }}</span>
-          <span v-if="dueWords.length > 8" class="word-more">+{{ dueWords.length - 8 }}</span>
-        </div>
-
-        <div class="hero-actions">
-          <button class="btn-cta" :disabled="generating" @click="dueWords.length ? genDue() : goGenerate()">
-            {{ generating ? '正在发起…' : (dueWords.length ? '一键编成文章' : '开始探索') }}
-          </button>
-          <button class="btn-ghost" @click="goGenerate">
-            {{ dueWords.length ? '自己挑词' : '查看生成中心' }}
-          </button>
-        </div>
+    <section class="head-level">
+      <span class="bc-label" style="margin: 0 12px 0 0">难度档</span>
+      <div class="bc-chips" role="group" aria-label="难度档">
+        <button v-for="(label, key) in LEVEL_LABEL" :key="key" class="bc-chip" type="button"
+          :aria-pressed="key === auth.difficulty" :disabled="levelSaving" @click="changeLevel(key)">
+          {{ label }}
+        </button>
       </div>
+      <span v-if="levelSaving" class="bc-meta" style="margin-left: 12px">切换中…</span>
+    </section>
 
-      <div class="hero-side">
-        <div class="hero-figure">
-          <b>{{ dueWords.length || 0 }}</b>
-          <span>{{ dueWords.length ? '个待复习' : '今日清空' }}</span>
+    <section class="stats">
+      <div class="sec-head">
+        <span class="no">01</span>
+        <h2>今天的进度</h2>
+      </div>
+      <div class="stat-grid">
+        <div class="stat clickable" @click="$router.push('/words')">
+          <span class="num">{{ dueWords.length }}</span><small>今天到期</small>
+        </div>
+        <div class="stat clickable" @click="$router.push('/words')">
+          <span class="num">{{ dash.wordTotal ?? 0 }}</span><small>生词总量</small>
+        </div>
+        <div class="stat clickable" @click="$router.push('/words')">
+          <span class="num">{{ dash.wordMastered ?? 0 }}</span><small>已掌握</small>
+        </div>
+        <div class="stat clickable" @click="$router.push('/generate')">
+          <span class="num">{{ dash.quotaUsed ?? 0 }}<i>/{{ dash.quotaLimit ?? 0 }}</i></span><small>今日额度</small>
         </div>
       </div>
-    </GlassCard>
+    </section>
 
-    <!-- 数据条：一行四格，不抢主行动 -->
-    <GlassCard class="stats">
-      <div class="stat clickable" @click="$router.push('/words')">
-        <span class="stat-num">{{ dash.wordTotal ?? 0 }}</span>
-        <span class="stat-label">生词</span>
+    <section>
+      <div class="sec-head">
+        <span class="no">02</span>
+        <h2>最近在读</h2>
+        <router-link class="more" to="/history">全部 {{ dash.articleTotal ?? 0 }} 篇 →</router-link>
       </div>
-      <div class="stat clickable" @click="$router.push('/words')">
-        <span class="stat-num">{{ dash.wordMastered ?? 0 }}</span>
-        <span class="stat-label">已掌握</span>
-      </div>
-      <div class="stat clickable" @click="$router.push('/history')">
-        <span class="stat-num">{{ dash.articleTotal ?? 0 }}</span>
-        <span class="stat-label">文章</span>
-      </div>
-      <div class="stat clickable" @click="$router.push('/generate')">
-        <span class="stat-num">{{ dash.quotaUsed ?? 0 }}<i>/{{ dash.quotaLimit ?? 0 }}</i></span>
-        <span class="stat-label">今日额度</span>
-      </div>
-    </GlassCard>
 
-    <!-- 最近阅读 -->
-    <div class="sec-head">
-      <h2 class="sec-title">最近阅读</h2>
-      <router-link to="/history" class="more">全部 →</router-link>
-    </div>
+      <div v-if="recent.length">
+        <router-link v-for="a in recent" :key="a.id" class="bc-row" :to="`/article/${a.id}`">
+          <div>
+            <p class="bc-row-title">{{ a.title }}</p>
+            <p class="bc-row-sub">{{ levelLabel }} · {{ a.wordCount }} 词 · {{ a.questionCount }} 题 · {{ shortDate(a.createdAt) }}</p>
+          </div>
+          <div class="bc-bar"><i :style="{ width: barWidth(a) }"></i></div>
+          <span class="bc-meta" style="text-align: right">去读 →</span>
+        </router-link>
+      </div>
 
-    <div v-if="recent.length" class="recent-list">
-      <GlassCard v-for="a in recent" :key="a.id" class="recent-item" hover
-        @click="$router.push(`/article/${a.id}`)">
-        <div class="recent-main">
-          <div class="recent-title">{{ a.title }}</div>
-          <div class="recent-meta">{{ a.wordCount }} 词 · {{ a.questionCount }} 题 · {{ shortDate(a.createdAt) }}</div>
-        </div>
-        <span class="recent-arrow">→</span>
-      </GlassCard>
-    </div>
-
-    <GlassCard v-else class="empty">
-      <p class="sub-text">还没有阅读记录，生成第一篇试试。</p>
-      <button class="btn-cta mt-16" @click="goGenerate">去生成</button>
-    </GlassCard>
+      <div v-else class="empty">
+        <p class="bc-meta" style="margin: 0 0 16px">还没有阅读记录。生成一篇，五分钟读完。</p>
+        <button class="bc-btn" @click="goGenerate">去生成 <span>→</span></button>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import GlassCard from '../components/GlassCard.vue'
+import HandTitle from '../components/HandTitle.vue'
 import { useAuthStore } from '../stores/auth'
 import { useGenStore } from '../stores/generate'
 import { dashApi, wordApi, genApi } from '../api'
@@ -126,6 +103,11 @@ const dueWords = ref<any[]>([])
 const dueLoading = ref(false)
 const generating = ref(false)
 
+const LEVEL_LABEL: Record<string, string> = { CET4: '四级', CET6: '六级', KAOYAN: '考研', TOEFL: '托福' }
+const levelSaving = ref(false)
+const levelLabel = computed(() => LEVEL_LABEL[auth.difficulty] || auth.difficulty)
+const recent = computed(() => dash.value.recentArticles || [])
+
 const greeting = computed(() => {
   const h = new Date().getHours()
   if (h < 6) return '夜深了'
@@ -133,12 +115,19 @@ const greeting = computed(() => {
   if (h < 18) return '下午好'
   return '晚上好'
 })
-const duePreview = computed(() => dueWords.value.slice(0, 8))
-const recent = computed(() => dash.value.recentArticles || [])
 
-/* ---------- 难度档 ---------- */
-const LEVEL_LABEL: Record<string, string> = { CET4: '四级', CET6: '六级', KAOYAN: '考研', TOEFL: '托福' }
-const levelSaving = ref(false)
+const dateLine = computed(() => {
+  const d = new Date()
+  const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 星期${week}`
+})
+
+onMounted(async () => {
+  document.body.classList.add('bc')
+  await loadDashboard()
+  await loadDue()
+})
+onBeforeUnmount(() => document.body.classList.remove('bc'))
 
 async function changeLevel(d: string) {
   if (d === auth.difficulty || levelSaving.value) return
@@ -153,11 +142,6 @@ async function changeLevel(d: string) {
   }
 }
 
-onMounted(async () => {
-  await loadDashboard()
-  await loadDue()
-})
-
 async function loadDashboard() {
   try {
     dash.value = await dashApi.dashboard()
@@ -165,6 +149,7 @@ async function loadDashboard() {
     ElMessage.error(errMsg(e))
   }
 }
+
 async function loadDue() {
   dueLoading.value = true
   try {
@@ -195,205 +180,109 @@ async function genDue() {
 function shortDate(s: string) {
   return (s || '').slice(5, 10)
 }
+
+/** 没有阅读进度接口，按题目数给一个保守的视觉条 */
+function barWidth(a: any) {
+  const q = a.questionCount || 0
+  return `${Math.min(100, 45 + q * 8)}%`
+}
 </script>
 
 <style scoped>
-/* ---------- 问候 ---------- */
-.hello {
+.dash { max-width: 1240px; margin: 0 auto; padding: 0 40px 40px; }
+
+/* ---------- 头 ---------- */
+.head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
+  gap: 40px;
+  padding: 22px 0 20px;
+  border-bottom: 1px solid var(--bc-hair);
 }
-.hello .page-title { margin: 0 0 6px; }
-.hello-sub { margin: 0; font-size: 13px; color: var(--ink-3); }
+.head-main { min-width: 0; }
 
-.level-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 6px 14px;
-  margin-top: 6px;
-  cursor: pointer;
-  transition: background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
+.hero-line {
+  font-family: var(--bc-display);
+  font-weight: 400;
+  font-size: 58px;
+  line-height: 1.15;
+  margin: 10px 0 12px;
+  letter-spacing: .02em;
+  -webkit-text-stroke: .5px currentColor;
+  text-shadow: 1px 1px 0 rgba(29, 27, 24, .16);
 }
-.level-pill:hover:not(:disabled) {
-  background: #E2EFE8;
-  border-color: #CFE3D8;
-  transform: translateY(-1px);
-}
-.level-pill:disabled { cursor: default; opacity: .6; }
-.level-caret { font-size: 10px; opacity: .7; }
+.hero-line .bc-display { display: inline; -webkit-text-stroke: 0; text-shadow: none; }
+.hero-line .latin { font-family: 'Inter', 'PingFang SC', system-ui, sans-serif; font-weight: 500; font-size: .8em; letter-spacing: -.02em; }
+.hero-line .flat { display: inline-block; }
 
-/* ---------- 主行动卡 ---------- */
-.hero {
-  position: relative;
+.lead { margin: 0; color: var(--bc-ink-2); font-size: 15px; line-height: 1.8; }
+
+.head-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+
+.head-level {
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 30px 32px;
-  border: 1px solid #E4EDE7;
-  background:
-    radial-gradient(120% 160% at 100% 0%, #E8F3EE 0%, transparent 55%),
-    linear-gradient(135deg, #FCFDFB 0%, #FFFFFF 60%);
-}
-.hero-main { flex: 1; min-width: 0; }
-
-.hero-eyebrow {
-  font-size: 12px;
-  letter-spacing: .08em;
-  color: var(--brand-2);
-  margin-bottom: 10px;
-}
-.hero-title {
-  margin: 0 0 10px;
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  color: var(--ink);
-}
-.hero-title b {
-  font-size: 30px;
-  color: var(--brand);
-  font-variant-numeric: tabular-nums;
-  margin-right: 2px;
-}
-.hero-desc {
-  margin: 0 0 18px;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--ink-2);
-  max-width: 46ch;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--bc-hair);
 }
 
-.hero-words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.word-chip {
-  font-size: 13px;
-  color: var(--ink-2);
-  background: #fff;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  padding: 5px 12px;
-}
-.word-more { font-size: 13px; color: var(--ink-3); align-self: center; }
+/* ---------- 进度 ---------- */
+.sec-head { display: flex; align-items: baseline; gap: 12px; padding: 24px 0 12px; }
+.sec-head .no { font-family: var(--bc-hand); font-size: 18px; color: var(--bc-ink-3); }
+.sec-head h2 { margin: 0; font-family: var(--bc-display); font-weight: 400; font-size: 20px; letter-spacing: .03em; }
+.sec-head .more { margin-left: auto; font-size: 13px; color: var(--bc-ink-2); text-decoration: none; padding: 4px 2px; }
+.sec-head .more:hover { color: var(--bc-pen); }
 
-.hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-/* 右侧数字块 */
-.hero-side { flex: none; }
-.hero-figure {
-  width: 108px;
-  padding: 18px 12px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, .72);
-  border: 1px solid #E4EDE7;
-  text-align: center;
-}
-.hero-figure b {
-  display: block;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--brand);
-  font-variant-numeric: tabular-nums;
-}
-.hero-figure span { font-size: 11px; color: var(--ink-3); }
-
-/* ---------- 数据条 ---------- */
-.stats {
+.stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin-top: 18px;
-  padding: 4px 0;
+  border-bottom: 1px solid var(--bc-hair);
 }
 .stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 16px 8px;
-  border-radius: 14px;
+  padding: 10px 0 18px 20px;
+  border-left: 1px solid var(--bc-hair);
   cursor: pointer;
-  transition: background .2s var(--ease);
+  transition: background .16s;
 }
-.stat:hover { background: var(--surface-soft); }
-.stat + .stat { border-left: 1px solid var(--line-soft); }
-.stat-num {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.stat-num i {
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-3);
-  margin-left: 1px;
-}
-.stat-label { font-size: 12px; color: var(--ink-3); }
-
-/* ---------- 最近阅读 ---------- */
-.sec-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 32px 0 14px;
-}
-.sec-title { font-size: 17px; font-weight: 700; color: var(--ink); margin: 0; }
-.more { font-size: 13px; color: var(--ink-3); text-decoration: none; transition: color .2s var(--ease); }
-.more:hover { color: var(--brand); }
-
-.recent-list { display: flex; flex-direction: column; gap: 10px; }
-.recent-item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 18px 22px;
-  cursor: pointer;
-}
-.recent-main { flex: 1; min-width: 0; }
-.recent-title {
-  font-size: 15px;
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat:hover { background: rgba(29, 27, 24, .025); }
+.stat .num {
+  display: block;
+  font-family: var(--bc-hand);
+  font-size: 44px;
   font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1;
+  color: var(--bc-ink);
 }
-.recent-meta { font-size: 12px; color: var(--ink-3); }
-.recent-arrow {
-  flex: none;
-  color: var(--ink-3);
-  font-size: 15px;
-  transition: transform .22s var(--ease), color .22s var(--ease);
-}
-.recent-item:hover .recent-arrow { transform: translateX(3px); color: var(--brand); }
+.stat .num i { font-style: normal; font-size: 20px; color: var(--bc-ink-3); margin-left: 2px; }
+.stat small { display: block; margin-top: 6px; font-size: 12px; color: var(--bc-ink-3); }
 
-.empty { padding: 36px; text-align: center; }
+/* ---------- 最近 ---------- */
+.bc-row { grid-template-columns: minmax(0, 1fr) 220px 96px; }
+
+.empty { padding: 40px 0; border-bottom: 1px solid var(--bc-hair); }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 860px) {
-  .hero { flex-direction: column; align-items: flex-start; gap: 20px; padding: 24px; }
-  .hero-side { align-self: flex-end; margin-top: -56px; }
-  .hero-desc { max-width: none; }
+@media (max-width: 1024px) {
+  .head { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .head-actions { flex-wrap: wrap; }
+  .hero-line { font-size: 44px; }
+  .bc-row { grid-template-columns: minmax(0, 1fr) 120px; }
+  .bc-row > :last-child { display: none; }
 }
-@media (max-width: 620px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .stat + .stat { border-left: none; }
-  .stat:nth-child(even) { border-left: 1px solid var(--line-soft); }
-  .stat:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
-  .hero-side { display: none; }
+@media (max-width: 900px) {
+  .dash { padding: 0 20px 32px; }
+}
+@media (max-width: 640px) {
+  .hero-line { font-size: 34px; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat { padding: 12px 0 14px 14px; }
+  .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--bc-hair); }
+  .bc-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .bc-row .bc-bar { display: none; }
+  .head-level { flex-wrap: wrap; gap: 8px; }
+  .bc-btn, .bc-btn-ghost { flex: 1; }
 }
 </style>

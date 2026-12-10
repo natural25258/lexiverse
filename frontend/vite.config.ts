@@ -20,7 +20,9 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:9000',
+        // 本地后端默认 9000；要把 dev server 指到线上环境时：
+        //   $env:DEV_API_TARGET="http://47.111.175.255"; npm run dev
+        target: process.env.DEV_API_TARGET || 'http://127.0.0.1:9000',
         changeOrigin: true,
       },
     },
